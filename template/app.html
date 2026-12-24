@@ -553,6 +553,7 @@ h1{font-size:28px;margin:0 0 6px;line-height:1.35}
 .qh{display:flex;gap:9px}.qh>span:first-child{flex:none}.ql .qk{flex:none;width:26px;text-align:right;font-variant-numeric:tabular-nums}
 .stt ul{list-style:none;margin:0;padding:0}.stt button{display:flex;align-items:center;gap:8px;border:0;background:none;text-align:left;color:var(--ink2);font-size:14.5px;border-radius:8px}.stt button:hover{background:var(--main-soft)}.stt button span{flex:1}.stt em{font-style:normal;font-variant-numeric:tabular-nums}.stt [aria-current]{background:var(--main);color:#fff;font-weight:700}.stt [aria-current]:hover{background:var(--main)}.stt .fin:not([aria-current]) em{color:var(--main-ink);font-weight:700}
 .stt p{margin:0;font-size:14.5px;color:var(--ink2)}.stt p b{color:var(--ink)}
+.usr{color:var(--bad);font-weight:700}
 /* 파일 결과가 있으면 오른쪽 빈칸까지 넓힌다(왼쪽 질문 폭은 그대로) */
 @media (min-width:1220px){#main:has(.q1.wide){margin-right:calc(-1 * min((100vw - var(--w))/2 - 20px,560px))}.q1.wide{grid-template-columns:497px minmax(0,1fr)}}
 @media (min-width:1600px){.q1.wide .ltbl td.who{width:21%}.q1.wide .ltbl td.tip{width:25%}}
@@ -1514,7 +1515,7 @@ function markHTML(it){const r=stateOf(it);const [c,t]=!r?['no','아직 안 함']
   const p={ok:'<path d="m6.5 12.5 3.6 3.6 7.4-8"/>',bad:'<path d="M12 6.5v7M12 17v.4"/>',na:'<path d="M7.5 12h9"/>',no:''}[c];
   return `<span class="mk ${c}" role="img" aria-label="${t}" title="${t}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg></span>`;}
 function tagsHTML(it){const r=stateOf(it),m=[`<span class="wh">${esc(whenOf(it))}</span>`];
-  if(hasUs(it))m.push('<span class="usm">우리 시 지적 있음</span>');else if(it.n>=15)m.push('<span class="usm">자주 지적</span>');
+  if(!hasUs(it)&&it.n>=15)m.push('<span class="usm">자주 지적</span>');
   const f=fileTag(it);if(f)m.push(f);const x=extraLine(it);if(x)m.push(x);
   if(r&&pending!==it.id)m.push(`<span class="dn2">${md(r.d)} ${esc(r.ans)}${r.auto?'(파일)':''}으로 기록함</span>`);return `<div class="tags">${m.join('')}</div>`;}
 function toolsHTML(it){const b=[];
@@ -1529,7 +1530,7 @@ const openSec=new Set(),seenRef=new Set();
 function detHTML(it,r,pend){
   const box=document.createElement('div');box.innerHTML=detHTML0(it,r,pend);const det=box.firstElementChild;
   const wrap=(el,key,label,hint)=>{const d=document.createElement('details');d.className='fold';d.dataset.sec=it.id+'|'+key;if(openSec.has(it.id+'|'+key))d.open=true;
-    d.innerHTML=`<summary><b>${label}</b>${hint?`<span>${esc(hint)}</span>`:''}</summary>`;el.replaceWith(d);d.append(el);};
+    d.innerHTML=`<summary><b>${label}</b>${hint?`<span>${esc(hint).replace(/^우리 시 있음/,'<strong class="usr">우리 시 있음</strong>')}</span>`:''}</summary>`;el.replaceWith(d);d.append(el);};
   [...det.children].forEach(el=>{const h=el.matches('.sec')?el.querySelector('h4'):null,t=h?h.childNodes[0].textContent.trim():'';
     if(t==='근거'){h.remove();const f=(it.refs||[]).map(k=>REFS[k]).filter(Boolean);wrap(el,'ref','근거 규정',f.length?`${(f[0].name+' '+f[0].art).trim()}${f.length>1?` 외 ${f.length-1}건`:''}`:'');}
     else if(t==='감사 사례'){h.remove();const n=(CASES[it.id]||[]).filter(c=>c.r!=='논산').length;wrap(el,'case','감사에서 지적된 사례',[hasUs(it)?'우리 시 있음':'',n?`다른 시군 ${n}건`:''].filter(Boolean).join(', '));}
