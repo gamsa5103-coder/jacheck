@@ -199,8 +199,7 @@ a.fbtn{text-decoration:none;display:inline-block}
 .ref .rt small{display:block;font-weight:400;color:var(--ink3);font-size:13px}
 .ref a{flex:none;font-size:14px;color:var(--main-ink);font-weight:700;text-decoration:none;padding:6px 10px;border-radius:10px;background:#fff}
 .ref a:hover{background:var(--main-soft)}
-.ref pre{margin:0;padding:2px 16px 16px;white-space:pre-wrap;word-break:keep-all;font:15px/1.8 inherit;font-family:inherit;color:var(--ink2)}
-.ref pre b.hl{color:var(--ink);font-weight:700;background:linear-gradient(transparent 60%,#fff3b0 60%)}
+.rtx{padding:2px 16px 16px;font-size:15px;line-height:1.7;color:var(--ink2);word-break:keep-all}.rxl{display:flex;gap:7px;margin-top:5px}.rxl i{font-style:normal;flex:none;min-width:15px}.rxl span{min-width:0}.rxl.rxh{display:block;font-weight:700;color:var(--ink);margin-top:14px}.rxl.rxh:first-child{margin-top:0}.rxl.rxg{margin-top:14px}.rxl.rx2{padding-left:16px}.rxl.rx3{padding-left:34px}.rxl.rxn{padding-left:16px;font-size:14px;color:var(--ink3)}.rxl.rxc{color:var(--ink3);line-height:1.2;padding-left:2px}.rtx b.hl{color:var(--ink);font-weight:700;background:linear-gradient(transparent 60%,#fff3b0 60%)}
 .note{font-size:14px;color:var(--ink3);margin-top:8px}
 .fld{display:block;margin-top:16px}
 .fld span{display:block;font-size:14px;color:var(--ink3);font-weight:700;margin-bottom:6px}
@@ -1187,7 +1186,7 @@ function detHTML0(it,r,pend){
   if(it.checks){const key=it.id+'|'+periodKey(it.when),st=(S.chk||{})[key]||[];const n=it.checks.list.filter((_,i)=>st[i]).length;
     h+=`<div class="sec"><h4>${esc(it.checks.title)} <small style="font-weight:500">${n}/${it.checks.list.length}</small></h4><div class="chks">${it.checks.list.map((x,i)=>`<label><input type="checkbox" data-chk="${key}" data-i="${i}" ${st[i]?'checked':''}><span>${esc(x)}</span></label>`).join('')}</div></div>`;}
   if(it.refs&&it.refs.length){h+=`<div class="sec"><h4>근거</h4><div class="refs">${it.refs.map(id=>{const f=REFS[id];if(!f)return '';const o=!closedRefs.has(it.id+'|'+id);
-    return `<div class="ref"><div class="rh"><button class="rt" data-ref="${it.id}|${id}" aria-expanded="${o}">${esc(f.name)} ${esc(f.art)} <span style="color:var(--ink3)">${o?'▴':'▾'}</span>${f.eff?`<small>${/^\d{4}$/.test(f.eff)?f.eff+'년 기준':'시행 '+esc(f.eff)+' 기준'}</small>`:''}</button>${f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener">원문보기 ↗</a>`:''}</div>${o?`<pre>${esc(f.text).replace(/\[\[([\s\S]*?)\]\]/g,'<b class="hl">$1</b>')}</pre>`:''}</div>`;}).join('')}</div></div>`;}
+    return `<div class="ref"><div class="rh"><button class="rt" data-ref="${it.id}|${id}" aria-expanded="${o}">${esc(f.name)} ${esc(f.art)} <span style="color:var(--ink3)">${o?'▴':'▾'}</span>${f.eff?`<small>${/^\d{4}$/.test(f.eff)?f.eff+'년 기준':'시행 '+esc(f.eff)+' 기준'}</small>`:''}</button>${f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener">원문보기 ↗</a>`:''}</div>${o?`${refHTML(f.text)}`:''}</div>`;}).join('')}</div></div>`;}
   else h+=`<div class="sec"><h4>근거</h4><p>${esc(it.law)}</p></div>`;
   {const allc=CASES[it.id]||[],cs=allc.filter(c=>c.r!=='논산'),ours=allc.filter(c=>c.r==='논산');
    if(it.us||allc.length){h+=`<div class="sec"><h4>감사 사례</h4>`;
@@ -1532,6 +1531,18 @@ function toolsHTML(it){const b=[];
   return b.length?`<div class="tools">${b.join('')}</div>`:'';}
 
 /* 설명: 확인 방법만 펼치고 나머지는 접어 둔다 */
+/* 근거 조문을 조·항·호·목 단계에 맞춰 줄을 나누어 보여 준다. 개정 표시는 뺀다 */
+function refHTML(t){const hl=s=>esc(s).replace(/\[\[([\s\S]*?)\]\]/g,'<b class="hl">$1</b>');
+  const src=String(t).replace(/\s*<(?:개정|신설|전문개정|제목개정)[^>]*>/g,'').replace(/\n?\[전문개정[^\]]*\]/g,'').replace(/\s*\((?:단서 )?(?:개정|신설|전문개정)\s?[\d][^)]*\)/g,'');
+  const row=(c,m,s)=>`<div class="rxl ${c}">${m?`<i>${m}</i>`:''}<span>${hl(s)}</span></div>`;let o='',gap=false;
+  for(let l of src.split('\n')){l=l.trim();if(!l){gap=true;continue;}let m;const g=gap?' rxg':'';gap=false;
+    if(/^[…⋯]+/.test(l)){o+='<div class="rxl rxc">⋯</div>';continue;}
+    if(m=l.match(/^(제\d+조(?:의\d+)?(?:\([^)]*\))?)\s*(.*)$/)){o+=`<div class="rxl rxh">${hl(m[1])}</div>`;l=m[2];if(!l)continue;}
+    if(m=l.match(/^《(.*?)》\s*(.*)$/)){o+=`<div class="rxl rxh${g}">${hl(m[1])}</div>`;if(m[2])o+=row('rx0','',m[2]);continue;}
+    let b=l.startsWith('[[')?'[[':'',x=b?l.slice(2):l;
+    if(m=x.match(/^([①-⑳]|\(?\d+(?:의\d+|-\d+)?[.)]|\(\d+\)|예\)|[가-하][.)]|[❍○▶§ㆍ※*\-‣▸])\s*([\s\S]*)$/)){const k=m[1],c=/[①-⑳❍○▶§]/.test(k)?'rx1':/^\(?\d/.test(k)?'rx2':k==='예)'?'rxn':/^[가-하]/.test(k)?'rx3':/[※*]/.test(k)?'rxn':'rx2';o+=row(c+g,/[-*ㆍ‣▸]/.test(k)?(k==='*'?'*':'-'):k,b+m[2]);}
+    else o+=row('rx0'+g,'',l);}
+  return `<div class="rtx">${o}</div>`;}
 const openSec=new Set();
 function detHTML(it,r,pend){
   const box=document.createElement('div');box.innerHTML=detHTML0(it,r,pend);const det=box.firstElementChild;
