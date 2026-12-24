@@ -1595,15 +1595,15 @@ function upBox(){return `<label class="drop" id="upDrop"><b>받은 파일을 여
 const fileLeft=rid=>listOf(rid).filter(i=>!stateOf(i)&&(f=>f&&(f.iss||f.todo))(fileCnt(i))).length;
 /* 시스템별 한 번에 받기: [파일, 앞 메뉴, 화면, 누를 단추, 따로 맞출 것, 복사할 말, 번호] */
 const SYS=[{id:'insa',n:'차세대인사랑',g:[
-  ['출장관리',[['IN','근무지내출장관리','근무지내출장여비지급관리','엑셀받기'],['OUTDET','근무지외출장관리','근무지외출장여비지급관리','상세엑셀받기','사유에 붙여 넣기:','부서 관외출장 여비 자체점검'],['OUTSET','근무지외출장관리','근무지외출장여비정산관리','엑셀받기']]],
+  ['출장관리',[['IN','근무지내출장관리','근무지내출장여비지급관리','엑셀받기'],['OUTDET','근무지외출장관리','근무지외출장여비지급관리','상세엑셀받기','사유에 붙여 넣기:','부서 관외출장 여비 자체점검'],['OUTSET','근무지외출장관리','근무지외출장여비정산관리','엑셀받기 › 최신 형식(xlsx)']]],
   ['휴가관리',[['LEAVE','연가외휴가관리','특별휴가관리','엑셀받기']]],
   ['해당 직원이 있을 때만',[['SICK','휴가관리','병가관리','엑셀받기','병가를 쓴 직원이 있을 때, 이것만 1월 1일부터'],['ATT','근무상황관리 › 근무형태관리','출퇴근시간조회','엑셀받기','유연근무자가 있을 때, 유연근무 "유" 체크']]]]},
- {id:'eho',n:'차세대지방재정(e호조+)',g:[['',[['EXP','','지출집행현황','파일저장','경비구분 일상경비','','23310'],['CARD','','사용내역조회','출력 › 엑셀저장','민감정보 가리기 "예"','','24101'],['CON','','계약맞춤형조회','파일저장','계약담당자 선택 해제','','30602'],['ACCT','','거래내역조회','출력 › 엑셀저장',halfOf().h===1?`카드결제계좌번호 입력, 이것만 ${halfOf().y-1}년 12월 1일부터`:'카드결제계좌번호 입력','','55316']]]]}];
+ {id:'eho',n:'차세대지방재정(e호조+)',g:[['',[['EXP','','지출집행현황','파일저장','경비구분 일상경비','','23310'],['CARD','','사용내역조회','출력 › 엑셀저장(xlsx)','민감정보 가리기 "예"','','24101'],['CON','','계약맞춤형조회','파일저장','계약담당자 선택 해제','','30602'],['ACCT','','거래내역조회','출력 › 엑셀저장(xlsx)',halfOf().h===1?`카드결제계좌번호 입력, 이것만 ${halfOf().y-1}년 12월 1일부터`:'카드결제계좌번호 입력','','55316']]]]}];
 const OPT=['SICK','ATT'],mustN=()=>{const m=myKinds().filter(k=>!OPT.includes(k));return [m.length,m.filter(k=>(S.autoFiles||{})[k]).length];};
 const sysOf=k=>SYS.find(s=>s.g.some(([,xs])=>xs.some(x=>x[0]===k)));
 function perText(){const H=halfOf();return `${H.y}. ${H.h===1?1:7}. 1. ~ 오늘`;}
 function getRow(x,k){const [id,pre,scr,btn,ex,cp,no]=x,f=(S.autoFiles||{})[id],p=[k,pre].filter(Boolean).join(' › ');
-  return `<li class="gr${f?' on':''}">${no?`<button class="num" type="button" data-copy="${no}" title="누르면 복사">${no}</button>`:''}<div class="gm">${p?`<span class="mn">${esc(p)} › </span>`:''}<b>${esc(scr)}</b>${ex?`<small>${esc(ex)}${cp?` <button class="cp" type="button" data-copy="${esc(cp)}" title="누르면 복사">${esc(cp)}</button>`:''}</small>`:''}</div><span class="gb">${f?'✓ 올림':esc(btn)+' 누르기'}</span></li>`;}
+  return `<li class="gr${f?' on':''}">${no?`<button class="num" type="button" data-copy="${no}" title="누르면 복사">${no}</button>`:''}<div class="gm">${p?`<span class="mn">${esc(p)} › </span>`:''}<b>${esc(scr)}</b>${ex?`<small>${esc(ex)}${cp?` <button class="cp" type="button" data-copy="${esc(cp)}" title="누르면 복사">${esc(cp)}</button>`:''}</small>`:''}</div><span class="gb">${f?'✓ 올림':esc(btn)}</span></li>`;}
 function sysList(){const mine=myKinds();return SYS.map(s=>({...s,g:s.g.map(([h,xs])=>[h,xs.filter(x=>mine.includes(x[0]))]).filter(g=>g[1].length)})).filter(s=>s.g.length).map(s=>{const ks=s.g.flatMap(([,xs])=>xs.map(x=>x[0])).filter(k=>!OPT.includes(k));return {...s,ks,up:ks.filter(k=>(S.autoFiles||{})[k]).length};});}
 const sysBody=s=>s.g.map(([h,xs])=>`<div class="gp">${h?`<h3>${h}</h3>`:''}<ul class="gl">${xs.map(x=>getRow(x,'')).join('')}</ul></div>`).join('').replace('<div class="gp"><h3>해당 직원','<div class="gp op"><h3>해당 직원');
 function kindRows(){return sysList().map(s=>`<details class="sg" data-sec="home|${s.id}" ${openSec.has('home|'+s.id)?'open':''}><summary><b>${s.n}</b><span class="st${s.up?' on':''}">${s.ks.length}개 중 ${s.up}개 올림</span><em>받는 방법</em></summary><p class="pr">기간 <b>${perText()}</b></p>${sysBody(s)}</details>`).join('');}
