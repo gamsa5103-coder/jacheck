@@ -21,4 +21,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest "dist/자체점검도우미.html" -t "자체점검 도우미 최신본" -n "자동으로 만든 최신 파일입니다. 내려받아 업무망 공유폴더의 파일에 덮어쓰십시오. ($(date +%Y-%m-%d))"
+          cp "dist/자체점검도우미.html" dist/jacheck.html
+          gh release create latest "dist/jacheck.html#자체점검 도우미 (내려받아 이름을 자체점검도우미.html로 바꿔도 됨)" -t "자체점검 도우미 최신본" -n "자동으로 만든 최신 파일입니다. 내려받아 업무망 공유폴더의 파일에 덮어쓰십시오. ($(date +%Y-%m-%d))"
