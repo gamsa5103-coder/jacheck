@@ -1098,7 +1098,7 @@ function detHTML(it,r,pend){
   if(CONITEM[it.id]&&(S.conList||[]).length){const x=conItemStat(it.id);h+=`<div class="sec"><h4>계약별 서류 확인</h4><p>${x.need?`해당 서류 ${x.need}건 중 ${x.ok}건 확인했습니다.`:'파일의 계약 중 해당하는 계약이 없습니다.'} <button class="fbtn" data-goto-con type="button">확인표로 가기</button></p></div>`;}
   if(it.fixg&&it.fixg.length)h+=`<div class="sec"><h4>조치 방법(예시)</h4><ul>${it.fixg.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
   if(it.calc)h+=calcHTML(it.calc);
-  h+=`<label class="fld"><span>확인한 건 (선택)</span><input id="smp_${it.id}" value="${esc(r?.sample||'')}" placeholder="예: 지출-123, 감사팀-4567" maxlength="120"><small>지급명령번호·문서번호·계약번호 등. 여러 건은 쉼표로 구분합니다. 이름·전화·계좌번호는 넣을 수 없습니다.</small></label>`;
+  h+=`<label class="fld"><span>확인한 건 (선택)</span><input id="smp_${it.id}" value="${esc(r?.sample||'')}" placeholder="예: 지출-123, 감사팀-4567" maxlength="120"><small>지급명령번호·문서번호·계약번호, 이름·전화·계좌번호 등. 여러 건은 쉼표로 구분합니다. 주민등록번호는 넣을 수 없습니다.</small></label>`;
   if(pend)h+=fixHTML(it);
   else if(r&&r.ans==='부적정')h+=`<div class="sec"><h4>조치 내용</h4><p>${esc(r.fix||'')}</p></div>`;
   h+=`<div class="err" id="err_${it.id}"></div></div>`;
@@ -1131,7 +1131,7 @@ function redraw(id){const y=scrollY;render();scrollTo(0,y);}
 function record(it,ans){
   const smp=(document.getElementById('smp_'+it.id)?.value||'').trim(),fix=(document.getElementById('fx_'+it.id)?.value||'').trim();
   const say=m=>{const e=document.getElementById('err_'+it.id);if(e)e.textContent=m;else toast(m);};
-  let p=pii(smp);if(p)return say(p);
+  let p=PII[0][0].test(smp)?'주민등록번호처럼 보이는 내용이 있습니다. 주민등록번호는 적지 말아 주십시오.':'';if(p)return say(p);
   if(ans==='부적정'&&!fix)return say('조치 내용을 적어 주십시오. 아직 조치 전이면 조치 계획을 적습니다.');
   p=pii(fix);if(p)return say(p);
   S.records.push({id:uid(),at:Date.now(),d:ymd(today()),item:it.id,role:it.role,ans,sample:smp,fix:ans==='부적정'?fix:''});
