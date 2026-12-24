@@ -666,7 +666,7 @@ const CHECK={
  CON(rows){const o={c01:F(),c03:F(),c04:F(),c05:F(),c06:F()};
   const lab=r=>`${r['계약번호']} ${clip(r['계약명'],18)}`;let n10=0,n20=0;const bondRows=[],stampRows=[];
   for(const r of rows){const a=num(r['계약금액']),a0=num(r['최초계약금액']),cd=xlDate(r['계약일자']),st=xlDate(r['착공일자']),due=xlDate(r['준공예정일자']),done=xlDate(r['준공일자']),kind=String(r['계약종류']||'');
-    if(a>1e7){n10++;const t=a<=3e7?2e4:a<=5e7?4e4:a<=1e8?7e4:a<=1e9?15e4:35e4;stampRows.push([String(r['계약명']||'').trim(),a,t,String(r['계약번호']||''),/전자/.test(r['계약서구분']||'')]);o.c03.todo.push(`${lab(r)}: 계약금액 ${won(a)}원으로 1천만원을 넘어 수입인지 ${won(t)}원${/전자/.test(r['계약서구분']||'')?'(전자수입인지)':''} 대상입니다. 붙이고 소인했는지 확인하십시오.`);}
+    if(a>1e7){n10++;const t=a<=3e7?2e4:a<=5e7?4e4:a<=1e8?7e4:a<=1e9?15e4:35e4;stampRows.push([String(r['계약명']||'').trim(),a,t,String(r['계약번호']||''),/전자/.test(r['계약서구분']||''),/물품/.test(kind)]);o.c03.todo.push(`${lab(r)}: 계약금액 ${won(a)}원으로 1천만원을 넘어 ${/물품/.test(kind)?'제작을 맡긴 계약이면 ':''}수입인지 ${won(t)}원${/전자/.test(r['계약서구분']||'')?'(전자수입인지)':''} 대상입니다. 붙이고 소인했는지 확인하십시오.`);}
     if(a>=2e7){n20++;const rate=/물품/.test(kind)?0.015:0.025,b=Math.floor(a/1.1*rate/5000)*5000;bondRows.push([String(r['계약명']||'').trim(),a,b,rate,String(r['계약번호']||'')]);o.c04.todo.push(`${lab(r)}: 계약금액 ${won(a)}원으로 2천만원 이상이라 지역개발채권 ${won(b)}원(공급가액 × ${rate*100}%) 매입 대상입니다. 매입필증을 받았는지 확인하십시오.`);}
     if(a0&&a!==a0)o.c05.todo.push(`${lab(r)}: 계약금액이 ${won(a0)}원에서 ${won(a)}원으로 변경됐습니다. ${a>a0?'늘어난 금액만큼 계약보증금(지급각서)을 추가로 받았는지':'변경계약 서류를'} 확인하십시오.`);
     if(cd&&st&&st<cd)o.c06.issues.push(`${lab(r)}: 착공일(${md2(st)})이 계약일(${md2(cd)})보다 빠릅니다. 계약 전에 일을 시작했는지 확인하십시오.`);
@@ -678,8 +678,8 @@ const CHECK={
   if(bondRows.length)o.c04.tbl={title:'지역개발채권 매입대상',head:['연번','건명','계약금액','지역개발채권 매입 금액'],num:[2,3],
     rows:bondRows.map((x,i)=>[i+1,x[0],x[1],x[2]]),ids:bondRows.map(x=>x[4]),chk:'rbond',chkLabel:'매입필증',total:['합계','',bondRows.reduce((a,x)=>a+x[1],0),bondRows.reduce((a,x)=>a+x[2],0)],
     note:'매입 금액 = 공급가액(계약금액 ÷ 1.1) × 매입률(공사·용역 2.5%, 물품 1.5%), 5천원 미만 버림. 각 계약의 매입필증을 받았는지 확인하십시오.'};
-  if(stampRows.length)o.c03.tbl={title:'수입인지 첨부 대상',head:['연번','건명','계약금액','인지세액'],num:[2,3],rows:stampRows.map((x,i)=>[i+1,x[0]+(x[4]?' (전자계약)':''),x[1],x[2]]),ids:stampRows.map(x=>x[3]),chk:'stamp',chkLabel:'첨부·소인',
-    total:['합계','',stampRows.reduce((a,x)=>a+x[1],0),stampRows.reduce((a,x)=>a+x[2],0)],note:'계약금액 1천만원 초과 계약서 1통 기준입니다. 전자계약은 전자수입인지로 냅니다.'};
+  if(stampRows.length)o.c03.tbl={title:'수입인지 확인할 계약',head:['연번','건명','계약금액','인지세액'],num:[2,3],rows:stampRows.map((x,i)=>[i+1,x[0]+(x[4]?' (전자계약)':''),x[1],x[5]?'제작이면 '+won(x[2]):x[2]]),ids:stampRows.map(x=>x[3]),chk:'stamp',chkLabel:'확인',
+    total:['합계','',stampRows.reduce((a,x)=>a+x[1],0),stampRows.reduce((a,x)=>a+(x[5]?0:x[2]),0)],note:'계약서 1통 기준입니다. 수입인지를 붙이고 소인했으면 체크하십시오.'+(stampRows.some(x=>x[5])?' 물품은 제작을 맡긴 계약만 대상이고 합계에서는 뺐습니다. 사기만 한 계약이면 확인만 하고 체크하십시오.':'')};
   if(!n10)o.c03.verdict='해당없음';if(!n20)o.c04.verdict='해당없음';
   for(const k in o)o[k].n=rows.length;o.c06.conLink=true;return o;},
  EXP(rows,con){const o={c01:F(),e03:F(),e07:F(),e08:F(),e09:F(),e10:F(),e12:F()};
@@ -1068,7 +1068,7 @@ function conAfter(){
   for(const [iid,lab] of [['s01','특별휴가 증빙 확인'],['s03','병가 진단서 확인'],['e12','업무추진비 공개 확인']]){const a=(S.auto||{})[iid],t=a&&a.parts.map(p=>p.tbl).find(Boolean),it=ITEMS.find(i=>i.id===iid);
    if(t&&t.ids.filter(Boolean).length&&t.ids.filter(Boolean).every(id=>((S.conChk||{})[id]||{})[t.chk])&&!stateOf(it)){S.records.push({id:uid(),at:Date.now(),d:ymd(today()),item:iid,role:it.role,ans:'적정',sample:`${lab} ${t.ids.filter(Boolean).length}건`,fix:'',auto:true});toast(`"${it.t.slice(0,16)}…" 적정으로 기록했습니다`);}}
     for(const id in CONITEM){const it=ITEMS.find(i=>i.id===id),x=conItemStat(id);const warn=id==='c06'&&(S.conList||[]).some(c=>conWarn(c).length);
-      if(x.need&&x.ok===x.need&&!warn&&!stateOf(it)){S.records.push({id:uid(),at:Date.now(),d:ymd(today()),item:id,role:it.role,ans:'적정',sample:`${({c03:'수입인지 첨부·소인 확인',c04:'지역개발채권 매입필증 확인'})[id]||'계약별 서류 확인'} ${x.need}건`,fix:'',auto:true});toast(`"${it.t.slice(0,18)}…" 적정으로 기록했습니다`);}}
+      if(x.need&&x.ok===x.need&&!warn&&!stateOf(it)){S.records.push({id:uid(),at:Date.now(),d:ymd(today()),item:id,role:it.role,ans:'적정',sample:`${({c03:'수입인지 확인',c04:'지역개발채권 매입필증 확인'})[id]||'계약별 서류 확인'} ${x.need}건`,fix:'',auto:true});toast(`"${it.t.slice(0,18)}…" 적정으로 기록했습니다`);}}
     persist();redraw('');}
 function extraBtns(it){if(it.id==='e12')return `<div class="hbtns"><a class="exa" href="${UPCHU_URL}" target="_blank" rel="noopener">공개하러 가기 ↗</a><button class="exa" type="button" data-upchu>공개 자료 만들기</button></div>`;return '';}
 function itemHTML(it){
@@ -1105,7 +1105,7 @@ function tblHTML(t){const cell=(v,i)=>`<td class="${(t.num||[]).includes(i)?'n':
 function detHTML(it,r,pend){
   let h='<div class="det">';
   {const a=(S.auto||{})[it.id];if(a)h+=`<div class="sec"><h4>파일 점검 결과 <small style="font-weight:400">(${md(a.at)} 점검)</small></h4>${a.parts.map((p,pi)=>`<div class="autop"><b>${esc(p.label)} ${p.n}건</b>${p.verdict?` <span class="tag ${p.verdict==='적정'?'ok':'na'}">${p.verdict}</span>`:''}${p.issues.length?`<p class="ah bad">확인 필요 ${p.issues.length}건</p>${listTbl(p.issues,'bad',it.id+':'+pi+':i')}`:''}${p.tbl?tblHTML(p.tbl):p.todo.length?`<p class="ah">서류로 확인할 것 ${p.todo.length}건</p>${listTbl(p.todo,'',it.id+':'+pi+':t')}`:''}${p.more?`<p class="note">외 ${p.more}건</p>`:''}${p.note?`<p class="note">${esc(p.note)}</p>`:''}${!p.issues.length&&!p.todo.length&&!p.verdict&&!p.conLink&&!/판단하지 못했습니다/.test(p.note||'')?'<p class="note">문제를 찾지 못했습니다. 나머지는 서류로 확인하십시오.</p>':''}${p.conLink?'<p class="note">계약별 서류 확인표에서 착수계·준공계·검사조서를 체크하십시오.</p>':''}</div>`).join('')}</div>`;}
-  h+=`<div class="sec"><h4>확인 방법</h4>${it.how.length?'<ul>':''}${it.how.map(x=>`<li>${esc(x)}${HOWLINK.filter(l=>l.id===it.id&&l.re.test(x)).map(l=>`<a class="fbtn" href="${l.url}" target="_blank" rel="noopener">${l.label} ↗</a>`).join('')}</li>`).join('')}${it.how.length?'</ul>':''}${it.howTbl?`<table class="atbl htbl${it.howTbl.wrap?' w':''}"><thead><tr>${it.howTbl.head.map((x,i)=>`<th${i&&!it.howTbl.wrap?' class="c"':''}>${esc(x)}</th>`).join('')}</tr></thead><tbody>${it.howTbl.rows.map(r=>`<tr>${r.map((x,i)=>`<td${i&&!it.howTbl.wrap?' class="c"':''}${x==='면제'?' style="color:var(--main-ink);font-weight:700"':''}>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>${it.howTbl.note?`<p class="note">${esc(it.howTbl.note)}</p>`:''}`:''}</div>`;
+  h+=`<div class="sec"><h4>확인 방법</h4>${it.how.length?'<ul>':''}${it.how.map(x=>`<li>${esc(x)}${HOWLINK.filter(l=>l.id===it.id&&l.re.test(x)).map(l=>`<a class="fbtn" href="${l.url}" target="_blank" rel="noopener">${l.label} ↗</a>`).join('')}</li>`).join('')}${it.how.length?'</ul>':''}${it.howTbl?`<table class="atbl htbl${it.howTbl.wrap?' w':''}"><thead><tr>${it.howTbl.head.map((x,i)=>`<th${i&&!it.howTbl.wrap?' class="c"':''}>${esc(x)}</th>`).join('')}</tr></thead><tbody>${it.howTbl.rows.map((r,ri,A)=>`<tr>${r.map((x,i)=>{if(x===''&&ri)return '';let n=1;while(A[ri+n]&&A[ri+n][i]==='')n++;return `<td${n>1?` rowspan="${n}"`:''}${i&&!it.howTbl.wrap?' class="c"':''}${x==='면제'?' style="color:var(--main-ink);font-weight:700"':''}>${esc(x)}</td>`;}).join('')}</tr>`).join('')}</tbody></table>${it.howTbl.note?`<p class="note">${esc(it.howTbl.note)}</p>`:''}`:''}</div>`;
   if(it.checks){const key=it.id+'|'+periodKey(it.when),st=(S.chk||{})[key]||[];const n=it.checks.list.filter((_,i)=>st[i]).length;
     h+=`<div class="sec"><h4>${esc(it.checks.title)} <small style="font-weight:500">${n}/${it.checks.list.length}</small></h4><div class="chks">${it.checks.list.map((x,i)=>`<label><input type="checkbox" data-chk="${key}" data-i="${i}" ${st[i]?'checked':''}><span>${esc(x)}</span></label>`).join('')}</div></div>`;}
   if(it.refs&&it.refs.length){h+=`<div class="sec"><h4>근거</h4><div class="refs">${it.refs.map(id=>{const f=REFS[id];if(!f)return '';const o=openRefs.has(it.id+'|'+id);
@@ -1183,7 +1183,7 @@ const CALCS={
    const p=mealPlan(d,s,e);
    return [`${won(il+p.amt)}원`,`일비 ${won(il)}원(${car?'공용차량 1/2':'1일 25,000원'}${d>1?' × '+d+'일':''}) + 식비 ${won(p.amt)}원 · ${mealText(p)}. 운임·숙박비는 별도 실비입니다.`];}},
  stamp:{t:'수입인지(인지세) 계산',h:`<label>계약서 기재금액(원)<input type="text" inputmode="numeric" class="money" id="st_a" value="21,500,000"></label>`,
-  f:()=>{const a=vn('st_a');const t=a<=1e7?0:a<=3e7?2e4:a<=5e7?4e4:a<=1e8?7e4:a<=1e9?15e4:35e4;return [won(t)+'원',a<=1e7?'1천만원 이하는 인지세가 없습니다.':'계약서 1통 기준입니다.'];}},
+  f:()=>{const a=vn('st_a');const t=a<=1e7?0:a<=3e7?2e4:a<=5e7?4e4:a<=1e8?7e4:a<=1e9?15e4:35e4;return [won(t)+'원',a<=1e7?'1천만원 이하는 인지세가 없습니다.':'도급계약서 1통 기준입니다. 물품을 사기만 하는 계약은 대상이 아닙니다.'];}},
  bond:{t:'지역개발채권 계산',h:`<label>계약금액(부가세 포함, 원)<input type="text" inputmode="numeric" class="money" id="b_a" value="21,500,000"></label><label>계약 종류<select id="b_k"><option value="0.025">공사·용역 2.5%</option><option value="0.015">물품구매·수리·제조 1.5%</option></select></label><label class="chk"><input type="checkbox" id="b_vat" checked>부가세 과세 계약</label>`,
   f:()=>{const a=vn('b_a'),r=+v('b_k'),vat=c('b_vat');if(a<2e7)return ['매입 대상 아님','계약금액(부가세 포함)이 2천만원 미만입니다.'];
    const sp=vat?a/1.1:a,raw=sp*r,pay=Math.floor(raw/5000)*5000;return [won(pay)+'원',`공급가액 ${won(sp)}원 × ${r*100}% = ${won(raw)}원, 5천원 미만은 버립니다.`];}},
