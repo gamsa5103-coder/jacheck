@@ -329,7 +329,7 @@ dialog h2{margin:0 0 10px;font-size:20px}
 .upr .ok{color:var(--main-ink);font-weight:700;white-space:nowrap}
 .upr .todo{color:var(--warn);font-weight:700;white-space:nowrap}
 .autop{background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:8px}
-.autop b{font-size:15px}
+.autop b{font-size:15px}.autop{overflow-x:auto}.autop .atbl th,.autop .atbl td{padding:8px}.autop .atbl th:first-child{white-space:nowrap}
 .autop .ah{margin:8px 0 2px;font-size:14px;font-weight:700;color:var(--warn)}
 .autop .ah.bad{color:var(--bad)}
 .atbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px;background:#fff;border-radius:10px;overflow:hidden}
@@ -472,7 +472,7 @@ const HIRE_STEPS = [
  {id:'plan', t:'채용계획 수립·결재', due:s=>add(s,-21), note:'권장 시점입니다.'},
  {id:'ad', t:'채용 공고(생략이면 사유 확인)', due:s=>add(s,-14), note:'공고기간은 시 지침을 따릅니다.'},
  {id:'exam', t:'서류전형·면접', due:s=>add(s,-7)},
- {id:'result', t:'합격 발표, 불합격자에게 서류 반환 안내', due:s=>add(s,-5)},
+ {id:'result', t:'합격 발표, 채용서류 반환 청구 처리', due:s=>add(s,-5)},
  {id:'family', t:'가족채용 제한 확인서 받기', due:s=>add(s,-3)},
  {id:'contract', t:'근로계약서 작성·교부, 서약서 받기', due:s=>s},
  {id:'nhis', t:'건강보험 자격취득 신고', due:s=>add(s,14), note:'취득일부터 14일 이내'},
@@ -747,27 +747,27 @@ const CHECK={
  ATT(rows){const o={s08:F()};const tm=v=>{const m=String(v??'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null;};
   const hsh=x=>{let h=0;for(const ch of String(x))h=(h*31+ch.charCodeAt(0))|0;return 'T'+(h>>>0).toString(36);};
   const R=rows.filter(r=>xlDate(r['근무일자']));const bad=[];let nMiss=0,nLate=0,nEarly=0;
-  let nOff=0;for(const r of R){const b1=tm(r['출근(기본)']),b2=tm(r['퇴근(기본)']),a1=tm(r['출근(실제)']),a2=tm(r['퇴근(실제)']);if(!b1&&!b2){nOff++;continue;}const why=[];
+  let nOff=0;for(const r of R){const b1=tm(r['출근(기본)']),b2=tm(r['퇴근(기본)']),a1=tm(r['출근(실제)']);let a2=tm(r['퇴근(실제)']);if(a2!=null&&(a1!=null?a2<a1:a2<360))a2+=1440;if(!b1&&!b2){nOff++;continue;}const why=[];
     if(a1==null)why.push('출근 미지정');if(a2==null)why.push('퇴근 미지정');if(why.length)nMiss++;
     if(a1!=null&&b1!=null&&a1>b1){why.push('늦은 출근');nLate++;}if(a2!=null&&b2!=null&&a2<b2){why.push('이른 퇴근');nEarly++;}
     if(why.length)bad.push({r,why:why.join(', ')});}
-  if(bad.length){o.s08.tbl={title:'출퇴근 확인이 필요한 날',head:['연번','날짜','직급','성명','근무형태','지정 시간','실제 시간','확인할 것'],num:[],nw:[1,2,3,4,5,6,7],rows:bad.map((x,i)=>{const d=xlDate(x.r['근무일자']);return [i+1,md2(d)+' '+String(x.r['요일']||'').slice(0,1),String(x.r['직급']||''),maskName(x.r['성명'])||'-',String(x.r['근무형태']||''),`${String(x.r['출근(기본)']||'')}~${String(x.r['퇴근(기본)']||'')}`,`${String(x.r['출근(실제)']||'-')}~${String(x.r['퇴근(실제)']||'-')}`,x.why];}),
+  if(bad.length){o.s08.tbl={title:'출퇴근 확인이 필요한 날',head:['연번','날짜','직급·성명','지정 시간','실제 시간','확인할 것'],num:[],nw:[1,3,4],rows:bad.map((x,i)=>{const d=xlDate(x.r['근무일자']);return [i+1,md2(d)+' '+String(x.r['요일']||'').slice(0,1),[String(x.r['직급']||''),maskName(x.r['성명'])].filter(Boolean).join(' ')||'-',`${String(x.r['출근(기본)']||'')}~${String(x.r['퇴근(기본)']||'')}`,`${String(x.r['출근(실제)']||'-')}~${String(x.r['퇴근(실제)']||'-')}`,x.why];}),
     ids:bad.map(x=>hsh(String(x.r['고유식별번호'])+'|'+nk(x.r['성명'])+'|'+String(x.r['근무일자']))),chk:'att',chkLabel:'확인',
-    note:'근무상황부에서 연가·외출·출장 등 사유를 확인하고 체크하십시오. 사유 없이 지정하지 않았거나 시간을 지키지 않았으면 부적정입니다.'};o.s08.todo=bad.map(()=>'');}
+    note:'근무상황부에서 연가·외출·출장 등 사유를 확인하고 체크하십시오. 사유 없이 지정하지 않았거나 시간을 지키지 않았으면 부적정입니다. 그런 날을 합쳐 5일이 되면 유연근무가 1개월 제한됩니다.'};o.s08.todo=bad.map(()=>'');}
   else if(R.length)o.s08.verdict='적정';
   o.s08.note=`유연근무 ${R.length-nOff}일(지정 시간이 없는 휴일 ${nOff}일 제외) 중 출퇴근 미지정 ${nMiss}일, 늦은 출근 ${nLate}일, 이른 퇴근 ${nEarly}일입니다.`;o.s08.n=rows.length;return o;},
  SICK(rows){const o={s03:F()};const dd=v=>{v=String(v||'');const d=+(v.match(/(\d+(?:\.\d+)?)\s*일/)||[0,0])[1],h=+(v.match(/(\d+(?:\.\d+)?)\s*시간/)||[0,0])[1];return d+h/8;};
-  const R=rows.filter(r=>/결재완료/.test(String(r['결재상태']))&&!/Y|취소/.test(String(r['취소여부']||''))).map(r=>({r,a:xlDate(r['병가시작']),b:xlDate(r['병가종료']),days:dd(r['병가일수']),att:/^Y/i.test(String(r['첨부파일']).trim()),who:nk(r['고유식별번호'])||nk(r['성명'])})).filter(x=>x.a).sort((x,y)=>x.a-y.a);
+  const R0=rows.filter(r=>/결재완료/.test(String(r['결재상태']))&&!/Y|취소/.test(String(r['취소여부']||''))&&xlDate(r['병가시작'])),R=R0.filter(r=>!/공무/.test(nk(r['병가구분']))).map(r=>({r,a:xlDate(r['병가시작']),b:xlDate(r['병가종료']),days:dd(r['병가일수']),att:/^Y/i.test(String(r['첨부파일']).trim()),who:nk(r['고유식별번호'])||nk(r['성명'])})).filter(x=>x.a).sort((x,y)=>x.a-y.a);const nGong=R0.length-R.length;
   const hsh=x=>{let h=0;for(const ch of String(x))h=(h*31+ch.charCodeAt(0))|0;return 'S'+(h>>>0).toString(36);};
-  const hasWho=R.some(x=>x.who);const need=[],all=[];const cum={};let req=0;
-  for(const x of R){const k=x.who||'?';cum[k]=(cum[k]||0)+x.days;const why=[];
+  const hasWho=!R.length||R.some(x=>x.who);const need=[],all=[];const cum={};let req=0;
+  for(const x of R){const k=(x.who||'?')+'|'+x.a.getFullYear();cum[k]=(cum[k]||0)+x.days;const why=[];
     if(x.days>=7)why.push('연속 7일 이상');if(hasWho&&cum[k]>6)why.push(`연간 누적 ${+cum[k].toFixed(2)}일`);
     if(why.length){req++;all.push({...x,why:why.join(', ')});if(!x.att)need.push(x);}}
   if(all.length){o.s03.tbl={title:'진단서가 필요한 병가',head:['연번','직급','성명','기간','일수','사유','인사랑 첨부'],num:[],nw:[1,2,3,4],rows:all.map((x,i)=>[i+1,String(x.r['직급']||''),maskName(x.r['성명'])||'-',`${md2(x.a)}${dkey(x.a)!==dkey(x.b)?' ~ '+md2(x.b):''}`,String(x.r['병가일수']).trim(),x.why,x.att?'O':'N']),
     ids:all.map(x=>x.att?null:hsh(x.who+'|'+String(x.r['병가시작']))),chk:'sk',chkLabel:'진단서',okText:'적정',note:'인사랑 첨부가 O인 건은 적정입니다. N인 건은 진단서를 받았는지 확인하고 체크하십시오. 진단서가 없으면 연가로 처리합니다.'};if(need.length)o.s03.todo=need.map(()=>'');}
   if(!need.length&&R.length&&hasWho)o.s03.verdict='적정';
 
-  o.s03.note=`병가 ${R.length}건 중 진단서가 필요한 건(연간 6일 초과 또는 연속 7일 이상) ${req}건, 그중 첨부 없음 ${need.length}건입니다.`;
+  o.s03.note=`병가 ${R.length}건 중 진단서가 필요한 건(연간 6일 초과 또는 연속 7일 이상) ${req}건, 그중 첨부 없음 ${need.length}건입니다.${nGong?` 공무상 병가 ${nGong}건은 뺐습니다.`:''}`;
   if(!hasWho)o.s03.note+=' 성명·고유식별번호 칸이 비어 있어 사람별 연간 누적 일수는 확인하지 못했습니다. 연속 7일 이상만 확인했습니다.';
   o.s03.n=rows.length;return o;},
  CARD(rows){const o={e05:F(),e11:F()};const lab=x=>`${md2(x.d)} ${clip(x.shop,16)} ${won(x.amt)}원`;
@@ -801,7 +801,7 @@ async function handleFiles(files){const msgs=[];
       if(d.kind==='CON')S.conList=d.rows.map(r=>({no:String(r['계약번호']||''),name:String(r['계약명']||'').trim(),kind:String(r['계약종류']||''),method:String(r['계약방법']||''),amt:num(r['계약금액']),cd:dkey(xlDate(r['계약일자'])),st:dkey(xlDate(r['착공일자'])),due:dkey(xlDate(r['준공예정일자'])),done:dkey(xlDate(r['준공일자']))})).filter(x=>x.no);msgs.push(`${KINDS[d.kind].n} ${d.rows.length}건 읽었습니다.`);}
     catch(e){msgs.push(`${f.name}: 읽지 못했습니다.`);}}
   const res=runChecks();S.auto=S.auto||{};const now=ymd(today());
-  for(const id in res){S.auto[id]={at:now,parts:res[id].map(x=>({kind:x.kind,label:x.label,n:x.n,issues:x.issues.slice(0,80),todo:x.todo.slice(0,80),more:Math.max(0,x.issues.length-80)+Math.max(0,x.todo.length-80),note:x.note,verdict:x.verdict,tbl:x.tbl||null,conLink:!!x.conLink}))};
+  for(const id in res){S.auto[id]={at:now,parts:res[id].map(x=>({kind:x.kind,label:x.label,n:x.n,issues:x.issues.slice(0,80),todo:x.todo.slice(0,80),more:x.tbl?0:Math.max(0,x.issues.length-80)+Math.max(0,x.todo.length-80),note:x.note,verdict:x.verdict,tbl:x.tbl||null,conLink:!!x.conLink}))};
     const parts=S.auto[id].parts,ok=parts.every(p=>p.verdict==='적정'),na=parts.every(p=>p.verdict==='해당없음');
     const it=ITEMS.find(i=>i.id===id);if(it&&(ok||na)&&!stateOf(it))S.records.push({id:uid(),at:Date.now(),d:now,item:id,role:it.role,ans:ok?'적정':'해당없음',sample:'파일 점검: '+parts.map(p=>`${p.label} ${p.n}건`).join(', '),fix:'',auto:true});}
   for(const k in UP)S.autoFiles=Object.assign(S.autoFiles||{},{[k]:{n:UP[k].rows.length,at:now,span:span(UP[k].rows,k)}});
@@ -981,8 +981,9 @@ function drawHome(){
     if(openItem)setTimeout(()=>document.getElementById('it_'+openItem)?.scrollIntoView({block:'start'}),30);else scrollTo(0,0);});
 }
 /* 파일 올리기 화면 */
+const partTodo=p=>p.tbl&&p.tbl.chk?p.tbl.ids.filter(id=>id&&!((S.conChk||{})[id]||{})[p.tbl.chk]).length:p.todo.length+(p.issues.length<80?p.more||0:0);
 function upCardHTML(){const AF=S.autoFiles||{},loaded=Object.keys(UP);
-  const found=Object.entries(S.auto||{}).map(([id,a])=>{const it=ITEMS.find(i=>i.id===id);if(!it)return null;const iss=a.parts.reduce((x,p)=>x+p.issues.length,0),todo=a.parts.reduce((x,p)=>x+p.todo.length,0),v=a.parts.every(p=>p.verdict==='적정')?'적정':a.parts.every(p=>p.verdict==='해당없음')?'해당없음':'';
+  const found=Object.entries(S.auto||{}).map(([id,a])=>{const it=ITEMS.find(i=>i.id===id);if(!it)return null;const iss=a.parts.reduce((x,p)=>x+p.issues.length,0),todo=a.parts.reduce((x,p)=>x+partTodo(p),0),v=a.parts.every(p=>p.verdict==='적정')?'적정':a.parts.every(p=>p.verdict==='해당없음')?'해당없음':'';
     return {it,iss,todo,v};}).filter(Boolean);
   let h=`<div class="card upc"><h3>파일 올려 점검</h3><p class="sub" style="margin:0 0 10px;font-size:14px">e호조·인사랑 엑셀을 올리면 해당 항목을 바로 확인합니다. 파일은 이 PC에서만 읽습니다.</p>
    <label class="drop" id="upDrop"><b>엑셀 끌어다 놓기</b><span>또는 눌러서 고르기</span><input type="file" id="upIn" accept=".xls,.xlsx" multiple class="sr"></label>
@@ -1013,12 +1014,12 @@ const ITEM_CASE={p01:'민원 업무를 처리할 때'};
 const PROC=[
  {id:'plan',t:'채용계획 수립·결재',when:'근무 시작 21일 전까지(권장)',law:'「논산시 기간제근로자 관리 규정」 제5조',form:'gigan',fn:'채용계획서(별지 제1호)'},
  {id:'ad',t:'채용 공고',when:'근무 시작 14일 전까지(권장)',law:'「논산시 기간제근로자 관리 규정」 제10조',note:'공고를 생략하면 생략 사유에 해당하는지 확인하고 문서로 남깁니다.'},
- {id:'exam',t:'서류전형·면접',when:'근무 시작 7일 전까지(권장)',law:'「논산시 기간제근로자 관리 규정」 제10조',note:'직무와 관계없는 개인정보(가족관계, 사진 등)는 받지 않습니다.'},
- {id:'result',t:'합격 발표, 불합격자에게 서류 반환 안내',when:'근무 시작 5일 전까지(권장)',law:'「채용절차의 공정화에 관한 법률」 제11조'},
+ {id:'exam',t:'서류전형·면접',when:'근무 시작 7일 전까지(권장)',law:'「논산시 기간제근로자 관리 규정」 제10조',note:'직무에 필요 없는 개인정보(용모·키·체중, 출신지역·혼인 여부·재산, 가족의 학력·직업·재산)는 받지 않습니다. 채용서류 반환 절차는 채용 확정 전까지 구직자에게 알립니다.'},
+ {id:'result',t:'합격 발표, 채용서류 반환 청구 처리',when:'근무 시작 5일 전까지(권장)',law:'「채용절차의 공정화에 관한 법률」 제11조'},
  {id:'family',t:'가족채용 제한 확인서 받기',when:'근무 시작 3일 전까지(권장)',law:'「공직자의 이해충돌 방지법」 제11조',form:'family',fn:'가족 채용 제한 여부 확인서(별지 제13호)'},
  {id:'contract',t:'근로계약서 작성·교부, 서약서 받기',when:'근무 시작일',law:'「논산시 기간제근로자 관리 규정」 제12조',form:'gigan',fn:'근로계약서(별지 제2호)·서약서(별지 제3호)'},
  {id:'nhis',t:'건강보험 자격취득 신고',when:'근무 시작일부터 14일 이내',note:'1개월 미만, 월 60시간 미만 근로자는 제외됩니다.'},
- {id:'ins',t:'국민연금·고용보험·산재보험 취득 신고',when:'근무 시작한 달의 다음 달 15일까지',note:'고용보험은 65세 이상, 월 60시간(주 15시간) 미만이면 제외되고, 산재보험은 예외 없이 가입합니다.'},
+ {id:'ins',t:'국민연금·고용보험·산재보험 취득 신고',when:'근무 시작한 달의 다음 달 15일까지',note:'국민연금은 60세 이상, 고용보험은 월 60시간(주 15시간) 미만이면 제외됩니다. 65세 이후 새로 고용한 사람도 고용보험은 신고합니다. 산재보험은 예외 없이 가입합니다.'},
  {id:'tax',t:'첫 급여 원천징수(소득세·지방소득세·보험료)',when:'첫 급여일',law:'「소득세법」 제127조',note:'일용근로자는 1일 15만원까지 공제되어 그 이하는 세액이 없습니다.'},
  {id:'stmt',t:'일용근로소득 지급명세서 제출',when:'지급한 달의 다음 달 말일까지',law:'「소득세법」 제164조',note:'세액이 없어도 제출합니다.'},
  {id:'end',t:'근무 종료: 4대보험 상실 신고',when:'건강보험 14일 이내, 나머지는 다음 달 15일까지'},
@@ -1100,7 +1101,7 @@ function listTbl(arr,cls,key){
 function tblHTML(t){const cell=(v,i)=>`<td class="${(t.num||[]).includes(i)?'n':i===0?'c':''}"${(t.nw||[]).includes(i)?' style="white-space:nowrap"':''}>${typeof v==='number'&&(t.num||[]).includes(i)?won(v):esc(v)}</td>`;
   const ck=S.conChk||{},has=t.chk&&t.ids,ids=has?t.ids.filter(Boolean):[],done=ids.filter(id=>(ck[id]||{})[t.chk]).length;
   const chkCell=i=>has&&!t.ids[i]?`<td class="c" style="color:var(--main-ink);font-weight:700">${esc(t.okText||'-')}</td>`:has?`<td class="c"><input type="checkbox" class="tchk" data-con="${esc(t.ids[i])}" data-k="${t.chk}" ${(ck[t.ids[i]]||{})[t.chk]?'checked':''} aria-label="${esc(t.chkLabel||'확인')}"></td>`:'';
-  return `<p class="ah">&lt;${esc(t.title)}&gt; ${t.rows.length}건${has&&ids.length?` · ${t.chkLabel} 확인 ${done}/${ids.length}`:''}</p><table class="atbl"><thead><tr>${t.head.map((h,i)=>`<th${(t.num||[]).includes(i)?' class="n"':''}>${esc(h)}</th>`).join('')}${has&&!ids.length?`<th class="c" style="width:auto;white-space:nowrap">${esc(t.chkLabel)}</th>`:has?`<th class="c" style="width:auto;white-space:nowrap"><label class="allck"><input type="checkbox" class="tchk" data-all="${esc(ids.join(','))}" data-k="${t.chk}" ${ids.length&&done===ids.length?'checked':''} aria-label="전체 ${esc(t.chkLabel)}"> ${esc(t.chkLabel)}</label></th>`:''}</tr></thead><tbody>${t.rows.map((r,i)=>`<tr${has&&(!t.ids[i]||(ck[t.ids[i]]||{})[t.chk])?' class="ok"':''}>${r.map(cell).join('')}${chkCell(i)}</tr>`).join('')}</tbody>${t.total?`<tfoot><tr>${t.total.map(cell).join('')}${has?`<td class="c">${ids.length?done+'/'+ids.length:''}</td>`:''}</tr></tfoot>`:''}</table>${t.note?`<p class="note">${esc(t.note)}</p>`:''}`;}
+  return `<p class="ah">&lt;${esc(t.title)}&gt; ${t.rows.length}건${has&&ids.length?` · ${t.chkLabel==='확인'?'':t.chkLabel+' '}확인 ${done}/${ids.length}`:''}</p><table class="atbl"><thead><tr>${t.head.map((h,i)=>`<th${(t.num||[]).includes(i)?' class="n"':''}>${esc(h)}</th>`).join('')}${has&&!ids.length?`<th class="c" style="width:auto;white-space:nowrap">${esc(t.chkLabel)}</th>`:has?`<th class="c" style="width:auto;white-space:nowrap"><label class="allck"><input type="checkbox" class="tchk" data-all="${esc(ids.join(','))}" data-k="${t.chk}" ${ids.length&&done===ids.length?'checked':''} aria-label="전체 ${esc(t.chkLabel)}"> ${esc(t.chkLabel)}</label></th>`:''}</tr></thead><tbody>${t.rows.map((r,i)=>`<tr${has&&(!t.ids[i]||(ck[t.ids[i]]||{})[t.chk])?' class="ok"':''}>${r.map(cell).join('')}${chkCell(i)}</tr>`).join('')}</tbody>${t.total?`<tfoot><tr>${t.total.map(cell).join('')}${has?`<td class="c">${ids.length?done+'/'+ids.length:''}</td>`:''}</tr></tfoot>`:''}</table>${t.note?`<p class="note">${esc(t.note)}</p>`:''}`;}
 function detHTML(it,r,pend){
   let h='<div class="det">';
   {const a=(S.auto||{})[it.id];if(a)h+=`<div class="sec"><h4>파일 점검 결과 <small style="font-weight:400">(${md(a.at)} 점검)</small></h4>${a.parts.map((p,pi)=>`<div class="autop"><b>${esc(p.label)} ${p.n}건</b>${p.verdict?` <span class="tag ${p.verdict==='적정'?'ok':'na'}">${p.verdict}</span>`:''}${p.issues.length?`<p class="ah bad">확인 필요 ${p.issues.length}건</p>${listTbl(p.issues,'bad',it.id+':'+pi+':i')}`:''}${p.tbl?tblHTML(p.tbl):p.todo.length?`<p class="ah">서류로 확인할 것 ${p.todo.length}건</p>${listTbl(p.todo,'',it.id+':'+pi+':t')}`:''}${p.more?`<p class="note">외 ${p.more}건</p>`:''}${p.note?`<p class="note">${esc(p.note)}</p>`:''}${!p.issues.length&&!p.todo.length&&!p.verdict&&!p.conLink&&!/판단하지 못했습니다/.test(p.note||'')?'<p class="note">문제를 찾지 못했습니다. 나머지는 서류로 확인하십시오.</p>':''}${p.conLink?'<p class="note">계약별 서류 확인표에서 착수계·준공계·검사조서를 체크하십시오.</p>':''}</div>`).join('')}</div>`;}
@@ -1155,6 +1156,7 @@ function record(it,ans){
   let p=PII[0][0].test(smp)?'주민등록번호처럼 보이는 내용이 있습니다. 주민등록번호는 적지 말아 주십시오.':'';if(p)return say(p);
   if(ans==='부적정'&&!fix)return say('조치 내용을 적어 주십시오. 아직 조치 전이면 조치 계획을 적습니다.');
   p=pii(fix);if(p)return say(p);
+  {const p0=stateOf(it),td=ymd(today());if(p0&&!p0.imp&&p0.ans!=='부적정'&&(it.when==='건별'||it.when==='인사'?p0.d===td&&(!p0.sample||p0.auto||p0.sample===smp):true))S.records=S.records.filter(r=>r.id!==p0.id);}
   S.records.push({id:uid(),at:Date.now(),d:ymd(today()),item:it.id,role:it.role,ans,sample:smp,fix:ans==='부적정'?fix:''});
   persist();pending=null;if(ans!=='부적정'&&openItem===it.id)openItem=null;
   redraw(it.id);toast(`${ans}으로 기록했습니다`);
@@ -1230,16 +1232,17 @@ function bindHire(){
 }
 
 /* 기록·제출 */
+const known=r=>r.item.startsWith('hire:')||ITEMS.some(i=>i.id===r.item);
 const itemName=id=>id.startsWith('hire:')?'기간제 채용 · '+(HIRE_STEPS.find(s=>'hire:'+s.id===id)?.t||''):(ITEMS.find(i=>i.id===id)?.t||id);
 function drawLog(){
-  const H=halfOf();const rs=S.records.filter(r=>r.d>=H.from&&r.d<=H.to).sort((a,b)=>b.at-a.at);
+  const H=halfOf();const all=S.records.filter(r=>r.d>=H.from&&r.d<=H.to),rs=all.filter(known).sort((a,b)=>b.at-a.at),gone=all.length-rs.length;
   const cnt=a=>rs.filter(r=>r.ans===a).length;
   $('#main').innerHTML=`<h1>기록·제출</h1><p class="sub">${H.y}년 ${H.h===1?'상반기':'하반기'} 기록입니다.</p>
   <div class="card"><div class="stat"><div><b>${cnt('적정')}</b><span>적정</span></div><div><b style="color:var(--bad)">${cnt('부적정')}</b><span>부적정</span></div><div><b>${cnt('해당없음')}</b><span>해당없음</span></div></div></div>
   <div class="card"><h3 style="margin:0 0 6px;font-size:18px">저장과 제출</h3><p class="sub" style="margin:0 0 14px;font-size:15px">기록은 이 PC 브라우저에 저장됩니다. 한 달에 한 번은 기록 파일로 보관하십시오. 반기 말에는 부서 담당자들의 기록 파일을 모두 불러온 뒤, 결과 엑셀을 내려받아 공문에 붙여 기획감사실로 보내 주십시오.</p>
    <div class="acts"><button class="btn full" id="bExp">반기 결과 엑셀 내려받기</button><div class="grid2"><button class="btn sub2" id="bSave">기록 파일 저장</button><button class="btn sub2" id="bLoad">기록 파일 불러오기</button></div></div>
    <p class="note">${S.lastSaved?`마지막 저장 ${S.lastSaved}`:'아직 저장한 기록 파일이 없습니다.'}</p><p style="margin:10px 0 0;text-align:right"><button class="lnk" id="bReset" type="button" style="color:var(--bad,#d33);background:none;border:0;cursor:pointer;font-size:13px;text-decoration:underline">기록 초기화</button></p></div>
-  <div class="card"><h3 style="margin:0 0 4px;font-size:18px">점검 기록 ${rs.length}건</h3>
+  <div class="card"><h3 style="margin:0 0 4px;font-size:18px">점검 기록 ${rs.length}건</h3>${gone?`<p class="note">지금은 없어진 항목의 기록 ${gone}건은 집계와 결과 엑셀에서 뺐습니다.</p>`:''}
    ${rs.map(r=>{const c=r.ans==='적정'?'ok':r.ans==='부적정'?'bad':'na';return `<div class="rec"><span class="d">${md(r.d)}</span><span class="c"><b>${esc(itemName(r.item))}${r.hire?' ('+esc(r.hire)+')':''}</b><span><span class="tag ${c}">${esc(r.ans)}</span>${r.sample?' · '+esc(r.sample):''}${r.fix?' · 조치: '+esc(r.fix):''}</span></span><button class="x" data-del="${r.id}" aria-label="기록 지우기">지우기</button></div>`;}).join('')||'<p class="sub" style="margin:8px 0 0">이번 반기 기록이 없습니다.</p>'}</div>`;
   $('#bSave').onclick=saveFile;$('#bLoad').onclick=()=>$('#fileLoad').click();$('#bExp').onclick=exportDlg;$('#bReset').onclick=resetDlg;
   $$('[data-del]').forEach(b=>b.onclick=()=>{S.records=S.records.filter(r=>r.id!==b.dataset.del);persist();drawLog();toast('기록을 지웠습니다');});
@@ -1249,7 +1252,7 @@ function saveFile(){S.lastSaved=ymd(today());persist();
   download(`자체점검기록_${S.dept||'부서'}_${S.lastSaved}.json`,{kind:'jcd-records',ver:VERSION,saved:S.lastSaved,dept:S.dept,roles:S.roles,records:S.records,hires:S.hires,cal:S.cal||[],calRep:S.calRep||[],calRepDone:S.calRepDone||{},calAutoDone:S.calAutoDone||{},opens:S.opens,calcs:S.calcs,firstUse:S.firstUse});render();toast('기록 파일을 저장했습니다');}
 $('#fileLoad').onchange=async e=>{let addN=0,ok=0,bad=0;
   for(const f of e.target.files){try{const o=JSON.parse(await f.text());if(o.kind!=='jcd-records'&&o.kind!=='jcd-result')throw 0;
-    const have=new Set(S.records.map(r=>r.id));for(const r of o.records||[])if(!have.has(r.id)){r.ans=normAns(r.ans);S.records.push(r);addN++;}
+    const have=new Set(S.records.map(r=>r.id));for(const r of o.records||[])if(!have.has(r.id)){r.ans=normAns(r.ans);r.imp=1;S.records.push(r);addN++;}
     const hv=new Set(S.hires.map(h=>h.id));for(const h of o.hires||[])if(h.id&&!hv.has(h.id))S.hires.push(h);
     if(!S.dept&&o.dept)S.dept=o.dept;S.cal=S.cal||[];for(const c of o.cal||[])if(!S.cal.some(x=>x.id===c.id))S.cal.push(c);S.calRep=S.calRep||[];for(const c of o.calRep||[])if(!S.calRep.some(x=>x.id===c.id))S.calRep.push(c);S.calRepDone=Object.assign(S.calRepDone||{},o.calRepDone||{});S.calAutoDone=Object.assign(S.calAutoDone||{},o.calAutoDone||{});for(const r of o.roles||[])if(!S.roles.includes(r))S.roles.push(r);ok++;}catch(_){bad++;}}
   e.target.value='';persist();render();dialog(`<h2>불러왔습니다</h2><p>파일 ${ok}개에서 새 기록 ${addN}건을 합쳤습니다.${bad?` 도우미 기록 파일이 아닌 ${bad}개는 건너뛰었습니다.`:''}</p>`);};
@@ -1262,7 +1265,7 @@ function exportDlg(){const H=halfOf();
   $('#xNo').onclick=()=>$('#dlg').close();
   $('#xGo').onclick=()=>{const dept=$('#xD').value;if(!DEPTS.includes(dept)){$('#xE').textContent='부서를 골라 주십시오.';return;}
     const p=pii($('#xB').value);if(p){$('#xE').textContent=p;return;}
-    const [y,h]=$('#xH').value.split('-').map(Number),from=`${y}-${h===1?'01-01':'07-01'}`,to=`${y}-${h===1?'06-30':'12-31'}`,rs=S.records.filter(r=>r.d>=from&&r.d<=to),sum={};
+    const [y,h]=$('#xH').value.split('-').map(Number),from=`${y}-${h===1?'01-01':'07-01'}`,to=`${y}-${h===1?'06-30':'12-31'}`,rs=S.records.filter(r=>r.d>=from&&r.d<=to&&known(r)),sum={};
     for(const it of ITEMS){const xs=rs.filter(r=>r.item===it.id);if(!xs.length&&!S.roles.includes(it.role))continue;const A=a=>xs.filter(r=>r.ans===a).length;
       sum[it.id]={t:it.t,role:it.role,when:it.when,checks:xs.length,ok:A('적정'),bad:A('부적정'),na:A('해당없음'),samples:[...new Set(xs.flatMap(r=>(r.sample||'').split(/[,\s]+/).filter(Boolean)))],fixes:xs.filter(r=>r.fix).map(r=>({d:r.d,fix:r.fix}))};}
     const fname=`자체점검결과_${dept}_${y}년${h===1?'상':'하'}반기.xlsx`;
