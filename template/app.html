@@ -339,7 +339,7 @@ dialog h2{margin:0 0 10px;font-size:20px}
 .atbl .c{text-align:center;width:44px}
 .atbl tr.ok td{background:var(--main-soft)}
 .atbl td.c{white-space:nowrap}
-.htbl{margin:6px 0 4px;table-layout:fixed;width:100%}.htbl.w th:first-child{width:30%}.htbl.w th,.htbl.w td{white-space:normal;text-align:left;width:auto}.htbl.w td:first-child{font-weight:600}.ltbl td.who{line-height:1.45}.atbl th small.th2{display:block;font-weight:500;font-size:12px;color:var(--ink3);margin-top:2px}.htbl th:first-child{width:56%}.htbl th.c,.htbl td.c{width:22%;white-space:nowrap;text-align:center}.htbl.m th:first-child{width:32%}.htbl.m th.c{width:auto;white-space:normal;word-break:keep-all;padding:8px 4px;line-height:1.4}.htbl.m td.c{padding-left:4px;padding-right:4px}
+.htbl{margin:6px 0 4px;table-layout:auto;width:auto;min-width:min(100%,280px);max-width:100%}.atbl.htbl th,.atbl.htbl td{padding:8px 28px 8px 12px;text-align:left;white-space:normal;word-break:keep-all;width:auto}.htbl td:first-child{font-weight:600;min-width:84px}.ltbl td.who{line-height:1.45}.atbl th small.th2{display:block;font-weight:500;font-size:12px;color:var(--ink3);margin-top:2px}.atbl.htbl.m th,.atbl.htbl.m td{padding:8px 9px}.atbl.htbl.m th.c,.atbl.htbl.m td.c{text-align:center}
 .allck{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
 .atbl .tchk{width:17px;height:17px;accent-color:var(--main);cursor:pointer}
 .atbl tfoot td{font-weight:700;background:#F7F9FA;border-bottom:0}
@@ -1662,7 +1662,7 @@ function drawRole(rid){S.lastRole=rid;const L=listOf(rid),d=L.filter(stateOf).le
 /* 점검 현황: 넓은 화면은 왼쪽 빈칸에 떠 있고, 좁으면 위에 한 줄로 */
 function statBox(rid){if(S.roles.length<2)return;const st=S.roles.map(r=>[r,roleStat(r)]),T=st.reduce((a,[,s])=>a+s.its.length,0),D=st.reduce((a,[,s])=>a+s.done,0),n=document.createElement('nav');n.className='stt';n.setAttribute('aria-label','점검 현황');
   n.innerHTML=`<p><b>점검 현황</b><span>${T}개 중 ${D}개</span></p><ul>${st.map(([r,s])=>{const ok=s.done===s.its.length;return `<li><button data-tab="check" data-role="${r}" ${r===rid?'aria-current="page"':''}${ok?' class="fin"':''}><span>${esc(roleName(r))}</span><em>${ok?'✓':`${s.done}/${s.its.length}`}</em></button></li>`;}).join('')}</ul>`;$('#main').prepend(n);}
-function drawDone(rid){const u=undone(rid),nx=S.roles.find(r=>r!==rid&&undone(r).length);
+function drawDone(rid){const u=undone(rid),k=S.roles.indexOf(rid),nx=S.roles.slice(k+1).concat(S.roles.slice(0,Math.max(k,0))).find(r=>r!==rid&&undone(r).length);
   $('#main').innerHTML=`<section class="done1">${u.length?'':'<span class="mk ok"><svg viewBox="0 0 24 24"><path d="m6.5 12.5 3.6 3.6 7.4-8"/></svg></span>'}<h1>${u.length?`${esc(roleName(rid))}, ${u.length}개가 남았습니다`:`${esc(roleName(rid))}, 모두 확인했습니다`}</h1><p>${u.length?'나중에 하기로 한 항목입니다. 지금 이어서 하거나 다음에 하셔도 됩니다.':nx?`다음은 ${esc(roleName(nx))}입니다.`:'맡은 업무를 모두 마쳤습니다.'}</p>
    <div class="bs" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${u.length?`<button class="btn lg" data-open="${u[0].id}">남은 항목 하기</button>`:nx?`<button class="btn lg" data-tab="check" data-role="${nx}">${esc(roleName(nx))} 시작하기</button>`:'<button class="btn lg" data-tab="log">기록·제출로 가기</button>'}<button class="btn lg line" id="qL">항목 다시 보기</button>${subBar(rid,'')}</div></section>`;
   $('#qL').onclick=()=>qList(rid);$$('[data-sp]').forEach(b=>b.onclick=()=>{openItem=b.dataset.sp;render();});statBox(rid);}
