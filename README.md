@@ -9,7 +9,7 @@
 
 ### 1. 관리 화면 열기
 - 주소: `https://gamsa5103-coder.github.io/jacheck/` (Settings > Pages에서 Source를 `main` / `/docs`로 지정했을 때)
-- Pages를 쓰지 않으면 이 저장소의 `docs/index.html`을 내려받아 브라우저로 열어도 됩니다.
+- Pages를 쓰지 않으면 이 저장소의 `docs` 폴더(index.html, lawsync.js)를 내려받아 index.html을 브라우저로 열어도 됩니다.
 - 처음 연결할 때 **접근 토큰**이 필요합니다.
   1. GitHub 오른쪽 위 프로필 > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token
   2. Repository access: 이 저장소만 선택 / Permissions > Contents: Read and write
@@ -18,7 +18,7 @@
 ### 2. 고치기
 | 하고 싶은 일 | 관리 화면에서 |
 |---|---|
-| 법령이 개정됨 | **법령 개정 확인** 탭에서 원문 열기 → 바뀌었으면 **근거 조문** 탭에서 조문 내용·시행일 고치기 → 관련 **점검항목**의 확인 방법도 고치기 |
+| 법령이 개정됨 | 국가법령정보센터에서 그 법령을 **저장 → 한글(HWP)** 로 내려받기 → **법령 개정 확인** 탭의 "개정 법령 올리기"에 파일 올리기 → 바뀐 근거를 확인하고 "체크한 근거 반영" → 같은 화면 아래 "이 법령을 쓰는 점검항목"의 확인 방법(금액·기한)도 확인 |
 | 점검항목 문구·주기·업무 고치기 | **점검항목** 탭 → 항목 선택 → 고치고 "적용" |
 | 새 점검항목 넣기 | **점검항목** 탭 → "새 항목" |
 | 새 감사사례 넣기 | 항목 아래 "사례 추가" (이름 등 개인정보는 지우고 넣기) |
@@ -45,7 +45,7 @@
 | `data/settings.json` | 버전, 주기 이름, 공휴일, 부서 목록(직제순) |
 | `template/app.html` | 도우미 화면 틀 (자료 자리 `/*DATAJS*/`) |
 | `tools/build.js` | 도우미 파일 만들기: `node tools/build.js` → `dist/자체점검도우미.html` |
-| `docs/index.html` | 관리 화면 |
+| `docs/index.html`, `docs/lawsync.js` | 관리 화면, 개정 법령 자동 반영 |
 
 ## 화면 자체를 바꿔야 할 때
 업무를 새로 만들거나 없애기, 화면 배치·기능 변경, 엑셀 자동 점검 규칙 변경은 `template/app.html`을 고쳐야 합니다. 이 파일은 일반 HTML/자바스크립트이므로 정보통신 담당 부서나, Claude 같은 AI 도구에 이 저장소를 보여 주고 요청할 수 있습니다.
