@@ -161,7 +161,6 @@ function itemForm(it){
   <div class="row" style="margin-top:6px"><input id="refQ" list="refList" placeholder="근거 검색 후 추가 (법령 이름·조문)"><button class="g b" id="refAdd" style="flex:0 0 auto">추가</button></div>
   <datalist id="refList">${Object.keys(D.refs).map(k=>`<option value="${esc(refLabel(k))}">`).join('')}</datalist>
   <label class="f">우리 시 지적 문구 <span>선택. 예: 2025~2026년 종합감사에서 ○○면 등 3곳이 같은 내용으로 지적받았습니다.</span></label><textarea id="fUs" style="min-height:50px">${esc(it.us||'')}</textarea>
-  <label class="f">조치 방법(예시) <span>한 줄에 하나씩</span></label><textarea id="fFix" style="min-height:50px">${esc((it.fixg||[]).join('\n'))}</textarea>
   <label class="f">다른 시군 감사사례 (${cs.length}건)</label>
   <div class="card" style="max-height:260px;overflow:auto">${cs.map((c,i)=>`<div class="case"><div><b>${esc(c.y)} · ${esc(c.r)} · ${esc(c.d)}</b> ${c.a?`<span class="tag">${esc(c.a)}</span>`:''}<br>${esc(c.t)}${c.s?`<br><span class="note">${esc(c.s.slice(0,140))}${c.s.length>140?'…':''}</span>`:''}</div><button class="r b" data-cdel="${i}" style="padding:4px 8px;font-size:12px;height:fit-content">삭제</button></div>`).join('')||'<span class="note">없음</span>'}</div>
   <details class="card"><summary style="cursor:pointer;font-weight:600">사례 추가</summary>
@@ -180,7 +179,7 @@ function bindItem(it){
   $$('[data-cdel]').forEach(b=>b.onclick=()=>{if(!confirm('이 사례를 삭제할까요?'))return;D.cases[it.id].splice(+b.dataset.cdel,1);drawItems()});
   $('#cAdd').onclick=()=>{const c={y:$('#cY').value.trim(),r:$('#cR').value.trim(),d:$('#cD').value.trim(),t:$('#cT').value.trim(),a:$('#cA').value.trim(),m:'',s:$('#cS').value.trim(),f:''};if(!c.t)return alert('지적 제목을 넣으십시오.');(D.cases[it.id]=D.cases[it.id]||[]).unshift(c);drawItems()};
   $('#fApply').onclick=()=>{
-    it.role=$('#fRole').value;it.when=$('#fWhen').value;it.t=$('#fT').value.trim();it.how=lines($('#fHow').value);it.law=$('#fLaw').value.trim();it.us=$('#fUs').value.trim();it.fixg=lines($('#fFix').value);
+    it.role=$('#fRole').value;it.when=$('#fWhen').value;it.t=$('#fT').value.trim();it.how=lines($('#fHow').value);it.law=$('#fLaw').value.trim();it.us=$('#fUs').value.trim();
     const ck=lines($('#fChk').value);if(ck.length)it.checks={title:(it.checks&&it.checks.title)||'확인할 것',list:ck};else delete it.checks;
     const tl=lines($('#fTbl').value);const note=tl.filter(x=>x.startsWith('※')).map(x=>x.replace(/^※\s*/,'')).join(' ');const tr=tl.filter(x=>!x.startsWith('※')).map(x=>x.split('|').map(y=>y.trim()));
     if(tr.length>1)it.howTbl={head:tr[0],rows:tr.slice(1),...(note?{note}:{})};else delete it.howTbl;
@@ -194,7 +193,7 @@ function newItem(){
   const pre=(D.items.find(i=>i.role===role)||{id:'x'}).id.replace(/\d+$/,'');let n=1;while(D.items.some(i=>i.id===pre+String(n).padStart(2,'0')))n++;
   const id=prompt('항목 번호 (다른 항목과 겹치지 않게)',pre+String(n).padStart(2,'0'));if(!id)return;if(D.items.some(i=>i.id===id))return alert('이미 있는 번호입니다.');
   const pos=D.items.map(i=>i.role).lastIndexOf(role)+1;
-  D.items.splice(pos,0,{id,role,when:'건별',t:'새 점검항목입니다. 질문을 고치십시오.',how:[],law:'',n:0,us:'',refs:[],fixg:[]});selItem=id;draw();
+  D.items.splice(pos,0,{id,role,when:'건별',t:'새 점검항목입니다. 질문을 고치십시오.',how:[],law:'',n:0,us:'',refs:[]});selItem=id;draw();
 }
 
 // ---------- 근거 조문 ----------
