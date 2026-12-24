@@ -1,0 +1,24 @@
+name: 도우미 파일 만들기
+on:
+  push:
+    branches: [main]
+    paths: ['data/**', 'template/**', 'tools/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 자료 점검 후 만들기
+        run: node tools/build.js
+      - name: 최신본으로 올리기 (Releases > latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest "dist/자체점검도우미.html" -t "자체점검 도우미 최신본" -n "자동으로 만든 최신 파일입니다. 내려받아 업무망 공유폴더의 파일에 덮어쓰십시오. ($(date +%Y-%m-%d))"

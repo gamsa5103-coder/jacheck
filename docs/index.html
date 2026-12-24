@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자체점검 도우미 관리</title>
+<style>
+:root{--main:#0e7c61;--main-bg:#e9f4ef;--line:#e3e6ea;--ink:#16191d;--sub:#5d6670;--bad:#d33;--bg:#f3f4f6}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0}
+header .who{margin-left:auto;color:var(--sub);font-size:12.5px}
+nav.tabs{display:flex;gap:4px;padding:10px 20px 0}
+nav.tabs button{border:0;background:none;padding:9px 14px;border-radius:9px 9px 0 0;font-size:14px;cursor:pointer;color:var(--sub);font-family:inherit}
+nav.tabs button.on{background:#fff;color:var(--ink);font-weight:700}
+main{background:#fff;margin:0 20px 20px;border-radius:0 12px 12px 12px;padding:18px;min-height:70vh}
+.cols{display:grid;grid-template-columns:320px 1fr;gap:18px}
+.list{border:1px solid var(--line);border-radius:10px;max-height:76vh;overflow:auto}
+.list .g{font-size:12px;font-weight:700;color:var(--main);padding:10px 12px 4px;background:#fafbfc;position:sticky;top:0}
+.list .it{padding:8px 12px;border-top:1px solid #f0f1f3;cursor:pointer;font-size:13px;line-height:1.4}
+.list .it:hover{background:#f6f8f9}.list .it.on{background:var(--main-bg)}
+.list .it small{color:var(--sub);margin-right:6px}
+.list .it.chg{border-left:3px solid #e8a33c}
+input,select,textarea{font-family:inherit;font-size:14px;border:1px solid #cfd4da;border-radius:8px;padding:8px 10px;width:100%;background:#fff}
+textarea{min-height:90px;line-height:1.55;resize:vertical}
+label.f{display:block;margin:12px 0 4px;font-size:12.5px;font-weight:700;color:var(--sub)}
+label.f span{font-weight:400;margin-left:6px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button.b{border:0;border-radius:9px;padding:9px 14px;font-size:14px;cursor:pointer;font-family:inherit;background:var(--main);color:#fff;font-weight:700}
+button.g{background:#eef1f3;color:var(--ink);font-weight:600}
+button.r{background:#fdecec;color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+.note{color:var(--sub);font-size:12.5px;line-height:1.6}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0}
+.case{border-top:1px solid #f0f1f3;padding:8px 0;font-size:13px;display:flex;gap:8px}
+.case div{flex:1}.case b{font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:#f6f7f9;font-size:12.5px}
+.tag{display:inline-block;font-size:11.5px;padding:2px 7px;border-radius:6px;background:#eef1f3;margin-right:4px}
+.warn{background:#fff6e5;border:1px solid #f3d08a;border-radius:9px;padding:10px 12px;margin:8px 0;font-size:13px}
+.err{background:#fdecec;border:1px solid #f3b4b4;border-radius:9px;padding:10px 12px;margin:8px 0;font-size:13px;white-space:pre-wrap}
+.ok{background:var(--main-bg);border-radius:9px;padding:10px 12px;margin:8px 0;font-size:13px}
+#login{max-width:520px;margin:60px auto;background:#fff;border-radius:14px;padding:26px}
+.hide{display:none!important}
+.refpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.refpick .tag{background:var(--main-bg);font-size:12.5px;padding:4px 8px}
+.refpick .tag button{border:0;background:none;color:var(--bad);cursor:pointer;margin-left:4px}
+</style>
+</head>
+<body>
+<div id="login">
+  <h2 style="margin-top:0">자체점검 도우미 관리</h2>
+  <p class="note">감사팀 GitHub 저장소에 들어 있는 점검항목·근거·감사사례를 고치고, 새 도우미 파일을 만듭니다. 부서 기록이나 개인정보는 여기에 올리지 않습니다.</p>
+  <label class="f">저장소 <span>계정이름/저장소이름</span></label>
+  <input id="lgRepo" placeholder="예: nonsan-audit/jacheck">
+  <label class="f">접근 토큰 <span>GitHub &gt; Settings &gt; Developer settings &gt; Fine-grained tokens (Contents 읽기·쓰기)</span></label>
+  <input id="lgTok" type="password" autocomplete="off">
+  <label style="display:flex;gap:6px;align-items:center;margin:10px 0;font-size:13px"><input type="checkbox" id="lgKeep" style="width:auto"> 이 PC에서 토큰 기억하기 (공용 PC에서는 체크하지 마십시오)</label>
+  <button class="b" id="lgGo" style="width:100%">연결</button>
+  <div id="lgMsg"></div>
+</div>
+
+<div id="app" class="hide">
+<header><h1>자체점검 도우미 관리</h1><span id="chgBadge" class="tag"></span><span class="who" id="who"></span><button class="g b" id="btnOut" style="padding:6px 10px;font-size:12.5px">연결 끊기</button></header>
+<nav class="tabs">
+  <button data-t="items" class="on">점검항목</button>
+  <button data-t="refs">근거 조문</button>
+  <button data-t="laws">법령 개정 확인</button>
+  <button data-t="roles">업무</button>
+  <button data-t="save">저장·도우미 만들기</button>
+</nav>
+<main id="main"></main>
+</div>
+
+<script>
+'use strict';
+const API='https://api.github.com';
+const FILES={settings:'data/settings.json',roles:'data/roles.json',items:'data/items.json',refs:'data/refs.json',cases:'data/cases.json'};
+let CFG={repo:'',tok:'',branch:'main'},D={},ORIG={},SHA={},tab='items',selItem=null,selRef=null,q='',qr='';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- GitHub ----------
+async function gh(path,opt={}){
+  const r=await fetch(API+path,{...opt,headers:{'Authorization':'Bearer '+CFG.tok,'Accept':opt.accept||'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}});
+  if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw new Error(r.status+' '+m)}
+  return opt.accept==='application/vnd.github.raw'?r.text():r.json();
+}
+const enc=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o)};
+async function getFile(p){
+  const meta=await gh(`/repos/${CFG.repo}/contents/${encodeURI(p)}?ref=${CFG.branch}`);
+  const txt=await gh(`/repos/${CFG.repo}/contents/${encodeURI(p)}?ref=${CFG.branch}`,{accept:'application/vnd.github.raw'});
+  return {sha:meta.sha,txt};
+}
+async function putFile(p,txt,sha,msg){
+  const r=await gh(`/repos/${CFG.repo}/contents/${encodeURI(p)}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,content:enc(txt),sha,branch:CFG.branch})});
+  return r.content.sha;
+}
+
+// ---------- 로그인 ----------
+(function init(){
+  const k=JSON.parse(localStorage.getItem('jcAdmin')||sessionStorage.getItem('jcAdmin')||'null');
+  const m=location.hostname.match(/^([^.]+)\.github\.io$/);const guess=m?m[1]+'/'+(location.pathname.split('/')[1]||''):'';
+  $('#lgRepo').value=(k&&k.repo)||guess;if(k&&k.tok){$('#lgTok').value=k.tok;$('#lgKeep').checked=!!localStorage.getItem('jcAdmin');}
+  $('#lgGo').onclick=login;$('#btnOut').onclick=()=>{localStorage.removeItem('jcAdmin');sessionStorage.removeItem('jcAdmin');location.reload()};
+})();
+async function login(){
+  CFG.repo=$('#lgRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'');CFG.tok=$('#lgTok').value.trim();
+  $('#lgMsg').innerHTML='<p class="note">불러오는 중…</p>';
+  try{
+    const info=await gh(`/repos/${CFG.repo}`);CFG.branch=info.default_branch||'main';
+    for(const [k,p] of Object.entries(FILES)){const f=await getFile(p);SHA[k]=f.sha;ORIG[k]=f.txt;D[k]=JSON.parse(f.txt);}
+    const keep=JSON.stringify({repo:CFG.repo,tok:CFG.tok});
+    if($('#lgKeep').checked){localStorage.setItem('jcAdmin',keep);sessionStorage.removeItem('jcAdmin')}else{sessionStorage.setItem('jcAdmin',keep);localStorage.removeItem('jcAdmin')}
+    $('#login').classList.add('hide');$('#app').classList.remove('hide');$('#who').textContent=CFG.repo+' ('+CFG.branch+')';
+    $$('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;$$('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));draw()});
+    draw();
+  }catch(e){$('#lgMsg').innerHTML=`<div class="err">연결하지 못했습니다: ${esc(e.message)}\n저장소 이름과 토큰 권한(Contents 읽기·쓰기)을 확인하십시오.</div>`}
+}
+window.addEventListener('beforeunload',e=>{if(changed().length){e.preventDefault();e.returnValue=''}});
+
+// ---------- 공통 ----------
+const ser=k=>JSON.stringify(D[k],null,1)+'\n';
+function changed(){return Object.keys(FILES).filter(k=>D[k]&&ser(k).trim()!==ORIG[k].trim()&&JSON.stringify(D[k])!==JSON.stringify(JSON.parse(ORIG[k])))}
+function badge(){const c=changed();$('#chgBadge').textContent=c.length?`저장 안 한 변경 ${c.length}개 파일`:'';$('#chgBadge').style.background=c.length?'#fff1d6':'none'}
+const roleName=id=>(D.roles.find(r=>r.id===id)||{}).name||id;
+const lines=s=>s.split('\n').map(x=>x.trim()).filter(Boolean);
+function draw(){badge();({items:drawItems,refs:drawRefs,laws:drawLaws,roles:drawRoles,save:drawSave})[tab]()}
+
+// ---------- 점검항목 ----------
+function drawItems(){
+  const it=D.items.find(x=>x.id===selItem);
+  const L=D.roles.map(r=>{const xs=D.items.filter(i=>i.role===r.id&&(!q||(i.id+i.t+i.law).includes(q)));if(!xs.length)return '';
+    return `<div class="g">${esc(r.name)} (${xs.length})</div>`+xs.map(i=>`<div class="it ${i.id===selItem?'on':''}" data-id="${i.id}"><small>${i.id}</small>${esc(i.t)}</div>`).join('')}).join('');
+  $('#main').innerHTML=`<div class="cols"><div><div class="row" style="margin-bottom:8px"><input id="q" placeholder="항목 검색" value="${esc(q)}"><button class="b" id="newIt" style="flex:0 0 auto">새 항목</button></div><div class="list">${L}</div></div><div id="ed">${it?itemForm(it):'<p class="note">왼쪽에서 항목을 고르십시오.</p>'}</div></div>`;
+  $('#q').oninput=e=>{q=e.target.value;const p=e.target.selectionStart;drawItems();$('#q').focus();$('#q').setSelectionRange(p,p)};
+  $$('.list .it').forEach(e=>e.onclick=()=>{selItem=e.dataset.id;drawItems()});
+  $('#newIt').onclick=newItem;
+  if(it)bindItem(it);
+}
+function itemForm(it){
+  const ck=it.checks?it.checks.list.join('\n'):'';const tb=it.howTbl?[it.howTbl.head.join(' | '),...it.howTbl.rows.map(r=>r.join(' | '))].join('\n'):'';
+  const cs=D.cases[it.id]||[];
+  return `<h3 style="margin:0 0 4px">${esc(it.id)} 항목</h3>
+  <div class="row"><div><label class="f">업무</label><select id="fRole">${D.roles.map(r=>`<option value="${r.id}" ${r.id===it.role?'selected':''}>${esc(r.name)}</option>`).join('')}</select></div>
+  <div><label class="f">주기</label><select id="fWhen">${D.settings.WHEN.map(w=>`<option value="${w.id}" ${w.id===it.when?'selected':''}>${esc(w.name)} (${w.id})</option>`).join('')}</select></div></div>
+  <label class="f">질문(제목) <span>"~했습니까?"로 끝맺습니다</span></label><input id="fT" value="${esc(it.t)}">
+  <label class="f">확인 방법 <span>한 줄에 하나씩</span></label><textarea id="fHow" style="min-height:120px">${esc(it.how.join('\n'))}</textarea>
+  <label class="f">확인할 것(체크칸) <span>선택. 한 줄에 하나씩. 비우면 체크칸 없음</span></label><textarea id="fChk" style="min-height:60px">${esc(ck)}</textarea>
+  <label class="f">확인 방법 표 <span>선택. 첫 줄은 제목, 칸은 | 로 나눔. 마지막 줄을 "※ "로 시작하면 표 아래 설명</span></label><textarea id="fTbl" style="min-height:60px">${esc(tb+(it.howTbl&&it.howTbl.note?'\n※ '+it.howTbl.note:''))}</textarea>
+  <label class="f">근거 문구 <span>근거 조문이 없을 때 화면에 이 문구가 나옵니다</span></label><input id="fLaw" value="${esc(it.law)}">
+  <label class="f">근거 조문 <span>"근거 조문" 탭에 있는 것 중에서 고릅니다</span></label>
+  <div class="refpick" id="refPick">${(it.refs||[]).map(r=>`<span class="tag">${esc(refLabel(r))}<button data-rm="${esc(r)}" title="빼기">×</button></span>`).join('')||'<span class="note">없음</span>'}</div>
+  <div class="row" style="margin-top:6px"><input id="refQ" list="refList" placeholder="근거 검색 후 추가 (법령 이름·조문)"><button class="g b" id="refAdd" style="flex:0 0 auto">추가</button></div>
+  <datalist id="refList">${Object.keys(D.refs).map(k=>`<option value="${esc(refLabel(k))}">`).join('')}</datalist>
+  <label class="f">우리 시 지적 문구 <span>선택. 예: 2025~2026년 종합감사에서 ○○면 등 3곳이 같은 내용으로 지적받았습니다.</span></label><textarea id="fUs" style="min-height:50px">${esc(it.us||'')}</textarea>
+  <label class="f">조치 방법(예시) <span>한 줄에 하나씩</span></label><textarea id="fFix" style="min-height:50px">${esc((it.fixg||[]).join('\n'))}</textarea>
+  <label class="f">다른 시군 감사사례 (${cs.length}건)</label>
+  <div class="card" style="max-height:260px;overflow:auto">${cs.map((c,i)=>`<div class="case"><div><b>${esc(c.y)} · ${esc(c.r)} · ${esc(c.d)}</b> ${c.a?`<span class="tag">${esc(c.a)}</span>`:''}<br>${esc(c.t)}${c.s?`<br><span class="note">${esc(c.s.slice(0,140))}${c.s.length>140?'…':''}</span>`:''}</div><button class="r b" data-cdel="${i}" style="padding:4px 8px;font-size:12px;height:fit-content">삭제</button></div>`).join('')||'<span class="note">없음</span>'}</div>
+  <details class="card"><summary style="cursor:pointer;font-weight:600">사례 추가</summary>
+   <div class="row"><input id="cY" placeholder="연도 (2026)"><input id="cR" placeholder="시군 (천안)"><input id="cA" placeholder="처분 (주의·시정)"></div>
+   <input id="cD" placeholder="감사 이름 (○○면 종합감사)" style="margin-top:6px"><input id="cT" placeholder="지적 제목" style="margin-top:6px">
+   <textarea id="cS" placeholder="지적 내용 요약 (이름 등 개인정보는 지우고 넣으십시오)" style="margin-top:6px;min-height:60px"></textarea>
+   <button class="g b" id="cAdd" style="margin-top:6px">사례 추가</button></details>
+  <div class="row" style="margin-top:16px"><button class="b" id="fApply">이 항목 고치기 적용</button><button class="r b" id="fDel" style="flex:0 0 auto">항목 삭제</button></div>
+  <p class="note">"적용"은 이 화면 안에서만 바뀝니다. 다 고친 뒤 "저장·도우미 만들기" 탭에서 저장해야 저장소에 반영됩니다.</p>`;
+}
+function refLabel(k){const r=D.refs[k];return r?`${r.name} ${r.art}`.replace(/\s+/g,' ').trim():k}
+function refByLabel(l){return Object.keys(D.refs).find(k=>refLabel(k)===l.trim())}
+function bindItem(it){
+  $$('[data-rm]').forEach(b=>b.onclick=()=>{it.refs=it.refs.filter(r=>r!==b.dataset.rm);drawItems()});
+  $('#refAdd').onclick=()=>{const k=refByLabel($('#refQ').value);if(!k)return alert('근거 목록에서 고르십시오. 새 근거는 "근거 조문" 탭에서 먼저 만듭니다.');it.refs=[...new Set([...(it.refs||[]),k])];drawItems()};
+  $$('[data-cdel]').forEach(b=>b.onclick=()=>{if(!confirm('이 사례를 삭제할까요?'))return;D.cases[it.id].splice(+b.dataset.cdel,1);drawItems()});
+  $('#cAdd').onclick=()=>{const c={y:$('#cY').value.trim(),r:$('#cR').value.trim(),d:$('#cD').value.trim(),t:$('#cT').value.trim(),a:$('#cA').value.trim(),m:'',s:$('#cS').value.trim(),f:''};if(!c.t)return alert('지적 제목을 넣으십시오.');(D.cases[it.id]=D.cases[it.id]||[]).unshift(c);drawItems()};
+  $('#fApply').onclick=()=>{
+    it.role=$('#fRole').value;it.when=$('#fWhen').value;it.t=$('#fT').value.trim();it.how=lines($('#fHow').value);it.law=$('#fLaw').value.trim();it.us=$('#fUs').value.trim();it.fixg=lines($('#fFix').value);
+    const ck=lines($('#fChk').value);if(ck.length)it.checks={title:(it.checks&&it.checks.title)||'확인할 것',list:ck};else delete it.checks;
+    const tl=lines($('#fTbl').value);const note=tl.filter(x=>x.startsWith('※')).map(x=>x.replace(/^※\s*/,'')).join(' ');const tr=tl.filter(x=>!x.startsWith('※')).map(x=>x.split('|').map(y=>y.trim()));
+    if(tr.length>1)it.howTbl={head:tr[0],rows:tr.slice(1),...(note?{note}:{})};else delete it.howTbl;
+    const e=checkAll();draw();alert(e.length?'적용했습니다. 확인할 점:\n'+e.slice(0,5).join('\n'):'적용했습니다.');
+  };
+  $('#fDel').onclick=()=>{if(!confirm(it.id+' 항목을 삭제할까요? 부서에 남은 이 항목 기록은 도우미에서 보이지 않게 됩니다.'))return;D.items=D.items.filter(x=>x!==it);selItem=null;draw()};
+}
+function newItem(){
+  const role=prompt('어느 업무에 넣을까요? 업무 번호를 입력하십시오.\n'+D.roles.map(r=>`${r.id} = ${r.name}`).join('\n'),D.roles[0].id);if(!role)return;
+  if(!D.roles.some(r=>r.id===role))return alert('없는 업무입니다.');
+  const pre=(D.items.find(i=>i.role===role)||{id:'x'}).id.replace(/\d+$/,'');let n=1;while(D.items.some(i=>i.id===pre+String(n).padStart(2,'0')))n++;
+  const id=prompt('항목 번호 (다른 항목과 겹치지 않게)',pre+String(n).padStart(2,'0'));if(!id)return;if(D.items.some(i=>i.id===id))return alert('이미 있는 번호입니다.');
+  const pos=D.items.map(i=>i.role).lastIndexOf(role)+1;
+  D.items.splice(pos,0,{id,role,when:'건별',t:'새 점검항목입니다. 질문을 고치십시오.',how:[],law:'',n:0,us:'',refs:[],fixg:[]});selItem=id;draw();
+}
+
+// ---------- 근거 조문 ----------
+function drawRefs(){
+  const ks=Object.keys(D.refs).filter(k=>!qr||refLabel(k).includes(qr)||(D.refs[k].text||'').includes(qr));
+  const r=D.refs[selRef];const users=selRef?D.items.filter(i=>(i.refs||[]).includes(selRef)).map(i=>i.id):[];
+  $('#main').innerHTML=`<div class="cols"><div><div class="row" style="margin-bottom:8px"><input id="qr" placeholder="법령·조문·문구 검색" value="${esc(qr)}"><button class="b" id="newRef" style="flex:0 0 auto">새 근거</button></div>
+  <div class="list">${ks.map(k=>`<div class="it ${k===selRef?'on':''}" data-k="${esc(k)}">${esc(refLabel(k))}<br><small>시행 ${esc(D.refs[k].eff||'-')}</small></div>`).join('')}</div></div>
+  <div>${r?`<h3 style="margin:0">${esc(refLabel(selRef))}</h3><p class="note">쓰는 항목: ${users.map(u=>`<span class="tag">${u}</span>`).join('')||'없음'}</p>
+   <div class="row"><div><label class="f">법령 이름</label><input id="rN" value="${esc(r.name)}"></div><div><label class="f">조문</label><input id="rA" value="${esc(r.art)}"></div></div>
+   <div class="row"><div><label class="f">시행일 <span>예: 2026. 10. 13.</span></label><input id="rE" value="${esc(r.eff)}"></div><div><label class="f">원문 주소</label><input id="rU" value="${esc(r.url)}"></div></div>
+   <label class="f">조문 내용 <span>국가법령정보센터에서 필요한 부분만 붙여 넣습니다. 밑줄 그을 곳은 [[ ]]로 감쌉니다. 예: [[30일 이내에 통보]]</span></label>
+   <textarea id="rT" style="min-height:300px">${esc(r.text)}</textarea>
+   <div class="row" style="margin-top:12px"><button class="b" id="rApply">적용</button><button class="r b" id="rDel" style="flex:0 0 auto" ${users.length?'disabled title="쓰는 항목에서 먼저 빼십시오"':''}>삭제</button></div>`:'<p class="note">왼쪽에서 근거를 고르십시오. 법령이 바뀌면 여기서 조문 내용과 시행일을 고칩니다.</p>'}</div></div>`;
+  $('#qr').oninput=e=>{qr=e.target.value;const p=e.target.selectionStart;drawRefs();$('#qr').focus();$('#qr').setSelectionRange(p,p)};
+  $$('.list .it').forEach(e=>e.onclick=()=>{selRef=e.dataset.k;drawRefs()});
+  $('#newRef').onclick=()=>{const k='U:'+Date.now().toString(36);D.refs[k]={name:'「법령 이름」',art:'제○조',text:'',url:'',eff:''};selRef=k;qr='';drawRefs()};
+  if(r){$('#rApply').onclick=()=>{Object.assign(r,{name:$('#rN').value.trim(),art:$('#rA').value.trim(),eff:$('#rE').value.trim(),url:$('#rU').value.trim(),text:$('#rT').value.replace(/\s+$/,'')});draw();alert('적용했습니다.')};
+    $('#rDel').onclick=()=>{if(confirm('이 근거를 삭제할까요?')){delete D.refs[selRef];selRef=null;draw()}};}
+}
+
+// ---------- 법령 개정 확인 ----------
+function drawLaws(){
+  const g={};for(const [k,r] of Object.entries(D.refs)){const n=r.name.replace(/\s*\(.*$/,'');(g[n]=g[n]||[]).push(k)}
+  const rows=Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0],'ko')).map(([n,ks])=>{const effs=[...new Set(ks.map(k=>D.refs[k].eff).filter(Boolean))];const url=(ks.map(k=>D.refs[k].url).find(Boolean)||'').replace(/\/제\d+조.*$/,'');
+    const its=[...new Set(D.items.filter(i=>(i.refs||[]).some(r=>ks.includes(r))).map(i=>i.id))];
+    return `<tr><td>${esc(n)}</td><td>${effs.map(esc).join(', ')||'-'}</td><td>${ks.length}</td><td>${its.map(i=>`<span class="tag">${i}</span>`).join('')}</td><td>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">원문</a>`:''}</td></tr>`}).join('');
+  $('#main').innerHTML=`<h3 style="margin-top:0">법령 개정 확인 목록</h3><p class="note">1년에 한두 번, 원문을 열어 시행일이 바뀌었는지 확인하십시오. 바뀌었으면 "근거 조문" 탭에서 해당 조문의 내용과 시행일을 고치고, 확인 방법도 함께 고칩니다.</p>
+  <table><thead><tr><th>법령·지침</th><th>지금 들어 있는 시행일</th><th>조문 수</th><th>쓰는 항목</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ---------- 업무 ----------
+function drawRoles(){
+  $('#main').innerHTML=`<h3 style="margin-top:0">업무</h3><p class="note">업무 이름과 설명만 고칠 수 있습니다. 업무를 새로 만들거나 없애려면 도우미 화면 구성도 바꿔야 하므로 README의 안내를 따르십시오.</p>
+  <table><thead><tr><th style="width:90px">번호</th><th style="width:220px">이름</th><th>설명 (~하는 직원)</th><th style="width:70px">항목</th></tr></thead><tbody>${D.roles.map((r,i)=>`<tr><td>${esc(r.id)}</td><td><input data-rn="${i}" value="${esc(r.name)}"></td><td><input data-rd="${i}" value="${esc(r.desc)}"></td><td>${D.items.filter(x=>x.role===r.id).length}</td></tr>`).join('')}</tbody></table>
+  <button class="b" id="roApply" style="margin-top:12px">적용</button>`;
+  $('#roApply').onclick=()=>{$$('[data-rn]').forEach(e=>D.roles[+e.dataset.rn].name=e.value.trim());$$('[data-rd]').forEach(e=>D.roles[+e.dataset.rd].desc=e.value.trim());draw();alert('적용했습니다.')};
+}
+
+// ---------- 저장·만들기 ----------
+function checkAll(){
+  const err=[],ids=new Set(),roles=new Set(D.roles.map(r=>r.id)),whens=new Set(D.settings.WHEN.map(w=>w.id));
+  for(const it of D.items){if(!it.id||ids.has(it.id))err.push('항목 번호가 비었거나 겹칩니다: '+it.id);ids.add(it.id);
+    if(!roles.has(it.role))err.push(`${it.id}: 없는 업무(${it.role})`);if(!whens.has(it.when))err.push(`${it.id}: 없는 주기(${it.when})`);
+    if(!it.t)err.push(`${it.id}: 제목이 없습니다`);if(!it.how.length)err.push(`${it.id}: 확인 방법이 없습니다`);
+    for(const r of it.refs||[])if(!D.refs[r])err.push(`${it.id}: 없는 근거(${r})`);
+    if(/\d{6}-\d{7}|\d{3}-\d{3,4}-\d{4}/.test(JSON.stringify(it)))err.push(`${it.id}: 주민번호·전화번호 같은 숫자가 있습니다. 개인정보가 아닌지 확인하십시오.`);}
+  return err;
+}
+function makeDataJS(){
+  const s=D.settings,items=D.items.map(it=>Object.assign({},it,{n:(D.cases[it.id]||[]).length}));
+  const V={VERSION:s.VERSION,ROLES:D.roles,WHEN:s.WHEN,ITEMS:items,REFS:D.refs,CASES:D.cases,HOLIDAYS:s.HOLIDAYS,HOLNAME:s.HOLNAME,DEPTS:s.DEPTS};
+  return '/* 자체점검 도우미 기준 데이터 (자동 생성: 관리 화면) */\n'+Object.entries(V).map(([k,v])=>`const ${k} = ${JSON.stringify(v)};`).join('\n')+'\n';
+}
+function drawSave(){
+  const c=changed(),e=checkAll();
+  $('#main').innerHTML=`<h3 style="margin-top:0">저장</h3>
+  ${c.length?`<div class="warn" id="sWarn">저장하지 않은 변경: ${c.map(k=>FILES[k]).join(', ')}</div>`:'<div class="ok">저장할 변경이 없습니다.</div>'}
+  ${e.length?`<div class="err">확인할 점 ${e.length}개\n${esc(e.join('\n'))}</div>`:''}
+  <label class="f">도우미 버전 <span>바꾸면 도우미 화면 아래에 표시됩니다. 예: 2027.2</span></label><input id="sVer" value="${esc(D.settings.VERSION)}" style="max-width:260px">
+  <label class="f">무엇을 고쳤는지 <span>변경 기록으로 남습니다</span></label><input id="sMsg" placeholder="예: 공무원 여비 규정 개정 반영(일비 금액)">
+  <button class="b" id="sGo" style="margin-top:12px" ${c.length||true?'':'disabled'}>저장소에 저장</button>
+  <div id="sOut"></div>
+  <h3>도우미 파일 만들기</h3>
+  <p class="note">저장소의 화면 틀(template/app.html)에 지금 내용을 넣어 새 도우미 파일을 만듭니다. 내려받은 파일을 망연계로 업무망에 옮겨 공유폴더의 기존 파일에 덮어쓰십시오. 부서 기록은 각 PC에 남아 있으므로 지워지지 않습니다.</p>
+  <button class="b" id="bBuild">도우미 파일 만들기</button><div id="bOut"></div>
+  <p class="note" style="margin-top:18px">변경 기록: <a href="https://github.com/${esc(CFG.repo)}/commits/${esc(CFG.branch)}" target="_blank" rel="noopener">GitHub에서 보기</a> · 잘못 저장했으면 그 기록에서 이전 내용을 되돌릴 수 있습니다.</p>`;
+  $('#sGo').onclick=async()=>{
+    const ver=$('#sVer').value.trim();if(ver&&ver!==D.settings.VERSION)D.settings.VERSION=ver;
+    const cc=changed();if(!cc.length)return $('#sOut').innerHTML='<div class="ok">저장할 변경이 없습니다.</div>';
+    if(checkAll().length&&!confirm('확인할 점이 있습니다. 그래도 저장할까요?'))return;
+    const msg=$('#sMsg').value.trim()||'자체점검 도우미 자료 수정';$('#sGo').disabled=true;$('#sOut').innerHTML='<p class="note">저장 중…</p>';
+    try{for(const k of cc){SHA[k]=await putFile(FILES[k],ser(k),SHA[k],msg+` (${FILES[k]})`);ORIG[k]=ser(k);}
+      $('#sOut').innerHTML='<div class="ok">저장했습니다. 이제 "도우미 파일 만들기"로 새 파일을 내려받으십시오.</div>';badge();const w=$('#sWarn');if(w)w.remove();}
+    catch(err){$('#sOut').innerHTML=`<div class="err">저장하지 못했습니다: ${esc(err.message)}\n다른 사람이 먼저 저장했을 수 있습니다. 새로고침 후 다시 고치십시오.</div>`}
+    $('#sGo').disabled=false;
+  };
+  $('#bBuild').onclick=async()=>{
+    const e2=checkAll().filter(x=>/없는|겹칩|비었/.test(x));if(e2.length)return $('#bOut').innerHTML=`<div class="err">고쳐야 만들 수 있습니다.\n${esc(e2.join('\n'))}</div>`;
+    if(changed().length&&!confirm('저장하지 않은 변경이 있습니다. 화면의 내용으로 만들까요?'))return;
+    $('#bOut').innerHTML='<p class="note">만드는 중… (화면 틀 내려받기)</p>';
+    try{const tpl=await gh(`/repos/${CFG.repo}/contents/template/app.html?ref=${CFG.branch}`,{accept:'application/vnd.github.raw'});
+      if(!tpl.includes('/*DATAJS*/'))throw new Error('화면 틀에 자료 자리(/*DATAJS*/)가 없습니다');
+      const out=tpl.replace('/*DATAJS*/',()=>makeDataJS());const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/html'}));a.download='자체점검도우미.html';a.click();
+      $('#bOut').innerHTML=`<div class="ok">만들었습니다: 자체점검도우미.html (${D.items.length}개 항목, 버전 ${esc(D.settings.VERSION)}). 업무망으로 옮기기 전에 한 번 열어 확인하십시오.</div>`;}
+    catch(err){$('#bOut').innerHTML=`<div class="err">만들지 못했습니다: ${esc(err.message)}</div>`}
+  };
+}
+</script>
+</body>
+</html>
