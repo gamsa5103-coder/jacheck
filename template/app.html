@@ -553,6 +553,9 @@ h1{font-size:28px;margin:0 0 6px;line-height:1.35}
 .qh{display:flex;gap:9px}.qh>span:first-child{flex:none}.ql .qk{flex:none;width:26px;text-align:right;font-variant-numeric:tabular-nums}
 .stt ul{list-style:none;margin:0;padding:0}.stt button{display:flex;align-items:center;gap:8px;border:0;background:none;text-align:left;color:var(--ink2);font-size:14.5px;border-radius:8px}.stt button:hover{background:var(--main-soft)}.stt button span{flex:1}.stt em{font-style:normal;font-variant-numeric:tabular-nums}.stt [aria-current]{background:var(--main);color:#fff;font-weight:700}.stt [aria-current]:hover{background:var(--main)}.stt .fin:not([aria-current]) em{color:var(--main-ink);font-weight:700}
 .stt p{margin:0;font-size:14.5px;color:var(--ink2)}.stt p b{color:var(--ink)}
+/* 파일 결과가 있으면 오른쪽 빈칸까지 넓힌다(왼쪽 질문 폭은 그대로) */
+@media (min-width:1220px){#main:has(.q1.wide){margin-right:calc(-1 * min((100vw - var(--w))/2 - 20px,560px))}.q1.wide{grid-template-columns:497px minmax(0,1fr)}}
+@media (min-width:1600px){.q1.wide .ltbl td.who{width:21%}.q1.wide .ltbl td.tip{width:25%}}
 @media (min-width:1610px){.stt{position:fixed;z-index:6;top:92px;left:calc((100vw - var(--w))/2 - 214px);width:208px;max-height:calc(100vh - 116px);overflow:auto;background:#fff;border:1px solid var(--edge);border-radius:var(--r);box-shadow:0 6px 20px rgb(23 32 43/.08);padding:14px 10px 10px}.stt p{display:flex;justify-content:space-between;align-items:baseline;padding:0 8px 9px;margin-bottom:6px;border-bottom:1px solid var(--line)}.stt p b{font-size:15.5px}.stt button{width:100%;padding:6px 8px}}
 @media (max-width:1609px){.stt{display:flex;gap:6px 14px;align-items:baseline;margin:-10px 0 20px;padding-bottom:14px;border-bottom:1px solid var(--line)}.stt p{flex:none}.stt p b{margin-right:7px}.stt ul{display:flex;flex-wrap:wrap;gap:4px}.stt button{padding:3px 9px}}
 @media print{.stt{display:none}}
