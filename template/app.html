@@ -551,6 +551,11 @@ h1{font-size:28px;margin:0 0 6px;line-height:1.35}
 .rst{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 24px}.rst p{margin:0;color:var(--ink2);font-size:15px}.rst .btn{flex:none;color:#C3283A}
 .gp.op{margin:12px -24px 0;padding:2px 24px 0;background:var(--soft);border-top:1px solid var(--edge)}.sy .hc:has(.op){padding-bottom:0;overflow:hidden}.hk .gp.op{margin:8px -18px 0;padding:2px 18px 0}
 .qh{display:flex;gap:9px}.qh>span:first-child{flex:none}.ql .qk{flex:none;width:26px;text-align:right;font-variant-numeric:tabular-nums}
+.stt ul{list-style:none;margin:0;padding:0}.stt button{display:flex;align-items:center;gap:8px;border:0;background:none;text-align:left;color:var(--ink2);font-size:14.5px;border-radius:8px}.stt button:hover{background:var(--main-soft)}.stt button span{flex:1}.stt em{font-style:normal;font-variant-numeric:tabular-nums}.stt [aria-current]{background:var(--main);color:#fff;font-weight:700}.stt [aria-current]:hover{background:var(--main)}.stt .fin:not([aria-current]) em{color:var(--main-ink);font-weight:700}
+.stt p{margin:0;font-size:14.5px;color:var(--ink2)}.stt p b{color:var(--ink)}
+@media (min-width:1610px){.stt{position:fixed;z-index:6;top:92px;left:calc((100vw - var(--w))/2 - 214px);width:208px;max-height:calc(100vh - 116px);overflow:auto;background:#fff;border:1px solid var(--edge);border-radius:var(--r);box-shadow:0 6px 20px rgb(23 32 43/.08);padding:14px 10px 10px}.stt p{display:flex;justify-content:space-between;align-items:baseline;padding:0 8px 9px;margin-bottom:6px;border-bottom:1px solid var(--line)}.stt p b{font-size:15.5px}.stt button{width:100%;padding:6px 8px}}
+@media (max-width:1609px){.stt{display:flex;gap:6px 14px;align-items:baseline;margin:-10px 0 20px;padding-bottom:14px;border-bottom:1px solid var(--line)}.stt p{flex:none}.stt p b{margin-right:7px}.stt ul{display:flex;flex-wrap:wrap;gap:4px}.stt button{padding:3px 9px}}
+@media print{.stt{display:none}}
 </style>
 </head>
 <body>
@@ -1644,11 +1649,15 @@ function drawRole(rid){S.lastRole=rid;const L=listOf(rid),d=L.filter(stateOf).le
     {const a=m.querySelector('.det>.sec:has(.autop)');if(a){const q=m.querySelector('.q1'),s=document.createElement('aside');s.className='rs1';s.setAttribute('aria-label','파일 점검 결과');const d=document.createElement('div');d.className='ql1';d.append(...q.childNodes);s.append(a);q.append(d,s);q.classList.add('wide');s.scrollTop=sideKey===it.id?sideY:0;sideKey=it.id;s.onscroll=()=>{sideY=s.scrollTop;};}}
     $('#qP').onclick=()=>openIt(L[i-1].id);$('#qN').onclick=()=>{if(i<L.length-1)openIt(L[i+1].id);else{openItem=null;pending=null;const u=undone(rid);u.length?drawDone(rid):render();scrollTo(0,0);}};
     bindItems();}
-  $('#qL').onclick=()=>qList(rid);$$('[data-sp]').forEach(b=>b.onclick=()=>{openItem=b.dataset.sp||null;pending=null;render();scrollTo(0,0);});}
+  $('#qL').onclick=()=>qList(rid);$$('[data-sp]').forEach(b=>b.onclick=()=>{openItem=b.dataset.sp||null;pending=null;render();scrollTo(0,0);});
+  statBox(rid);}
+/* 점검 현황: 넓은 화면은 왼쪽 빈칸에 떠 있고, 좁으면 위에 한 줄로 */
+function statBox(rid){if(S.roles.length<2)return;const st=S.roles.map(r=>[r,roleStat(r)]),T=st.reduce((a,[,s])=>a+s.its.length,0),D=st.reduce((a,[,s])=>a+s.done,0),n=document.createElement('nav');n.className='stt';n.setAttribute('aria-label','점검 현황');
+  n.innerHTML=`<p><b>점검 현황</b><span>${T}개 중 ${D}개</span></p><ul>${st.map(([r,s])=>{const ok=s.done===s.its.length;return `<li><button data-tab="check" data-role="${r}" ${r===rid?'aria-current="page"':''}${ok?' class="fin"':''}><span>${esc(roleName(r))}</span><em>${ok?'✓':`${s.done}/${s.its.length}`}</em></button></li>`;}).join('')}</ul>`;$('#main').prepend(n);}
 function drawDone(rid){const u=undone(rid),nx=S.roles.find(r=>r!==rid&&undone(r).length);
   $('#main').innerHTML=`<section class="done1">${u.length?'':'<span class="mk ok"><svg viewBox="0 0 24 24"><path d="m6.5 12.5 3.6 3.6 7.4-8"/></svg></span>'}<h1>${u.length?`${esc(roleName(rid))}, ${u.length}개가 남았습니다`:`${esc(roleName(rid))}, 모두 확인했습니다`}</h1><p>${u.length?'나중에 하기로 한 항목입니다. 지금 이어서 하거나 다음에 하셔도 됩니다.':nx?`다음은 ${esc(roleName(nx))}입니다.`:'맡은 업무를 모두 마쳤습니다.'}</p>
    <div class="bs" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${u.length?`<button class="btn lg" data-open="${u[0].id}">남은 항목 하기</button>`:nx?`<button class="btn lg" data-tab="check" data-role="${nx}">${esc(roleName(nx))} 시작하기</button>`:'<button class="btn lg" data-tab="log">기록·제출로 가기</button>'}<button class="btn lg line" id="qL">항목 다시 보기</button>${subBar(rid,'')}</div></section>`;
-  $('#qL').onclick=()=>qList(rid);$$('[data-sp]').forEach(b=>b.onclick=()=>{openItem=b.dataset.sp;render();});}
+  $('#qL').onclick=()=>qList(rid);$$('[data-sp]').forEach(b=>b.onclick=()=>{openItem=b.dataset.sp;render();});statBox(rid);}
 
 /* 예전 결과에 남은 '같은 날 2번 결제' 줄 정리 */
 {const a=(S.auto||{}).e11;if(a)for(const p of a.parts){const n=p.issues.length;p.issues=p.issues.filter(x=>!/같은 가맹점에서 같은 날/.test(x));if(n!==p.issues.length&&!p.tbl)p.note='카드 사용내역 파일을 다시 올리면 월별 사용내역이 나옵니다.';}persist();}
