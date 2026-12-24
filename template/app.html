@@ -554,11 +554,11 @@ h1{font-size:28px;margin:0 0 6px;line-height:1.35}
 .stt p{margin:0;font-size:14.5px;color:var(--ink2)}.stt p b{color:var(--ink)}
 .usr{color:var(--bad);font-weight:700}
 /* 파일 결과가 있으면 오른쪽 빈칸까지 넓힌다(왼쪽 질문 폭은 그대로) */
-@media (min-width:1220px){#main:has(.q1.wide){margin-right:calc(-1 * min((100vw - var(--w))/2 - 20px,560px))}.q1.wide{grid-template-columns:497px minmax(0,1fr)}}
+@media (min-width:1220px){#main:has(.q1.wide){margin-right:calc(-1 * min((100vw - var(--w))/2 - 20px,560px))}.q1.wide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .rs1 #conCard{border:0;box-shadow:none;margin:8px 0 0;padding:14px 16px;border-radius:12px;background:#fff}.cc label.mine{background:var(--main-soft,#E8EFFC);box-shadow:inset 0 0 0 1px var(--main);color:var(--main-ink);font-weight:600}
 .autop .atbl{width:auto;min-width:min(100%,440px);max-width:100%}.autop .atbl th,.autop .atbl td{padding:8px 13px}.autop .atbl th.c,.autop .atbl td.c{padding:8px 9px;width:auto;white-space:nowrap}.autop .atbl .n{text-align:right}
 .ltbl td.who{white-space:normal;min-width:150px}.ltbl td.who>div{max-width:340px}.ltbl td.who small{display:block;font-weight:500;font-size:13px;color:var(--ink2)}.ltbl .nb{white-space:nowrap}.autop .ltbl td.tip{color:var(--ink2);min-width:150px}.note.say{margin:0 0 6px;color:var(--ink2)}.note.say b{color:var(--ink)}
-@media (max-width:1500px){.autop .atbl th,.autop .atbl td{padding:8px 8px}.ltbl td.who{min-width:120px}.ltbl td.who>div{max-width:200px}.ltbl td.who~td.bd{min-width:180px}.autop .ltbl td.tip{min-width:130px}}
+@media (max-width:2100px){.autop .atbl th,.autop .atbl td{padding:8px 8px}.ltbl td.who{min-width:120px}.ltbl td.who>div{max-width:200px}.ltbl td.who~td.bd{min-width:180px}.autop .ltbl td.tip{min-width:130px}}
 @media (min-width:1610px){.stt{position:fixed;z-index:6;top:92px;left:calc((100vw - var(--w))/2 - 214px);width:208px;max-height:calc(100vh - 116px);overflow:auto;background:#fff;border:1px solid var(--edge);border-radius:var(--r);box-shadow:0 6px 20px rgb(23 32 43/.08);padding:14px 10px 10px}.stt p{display:flex;justify-content:space-between;align-items:baseline;padding:0 8px 9px;margin-bottom:6px;border-bottom:1px solid var(--line)}.stt p b{font-size:15.5px}.stt button{width:100%;padding:6px 8px}}
 @media (max-width:1609px){.stt{display:flex;gap:6px 14px;align-items:baseline;margin:-10px 0 20px;padding-bottom:14px;border-bottom:1px solid var(--line)}.stt p{flex:none}.stt p b{margin-right:7px}.stt ul{display:flex;flex-wrap:wrap;gap:4px}.stt button{padding:3px 9px}}
 @media print{.stt{display:none}}
