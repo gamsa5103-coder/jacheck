@@ -1028,13 +1028,13 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 function halfOf(d){d=d||today();const y=d.getFullYear(),h=d.getMonth()<6?1:2;return {y,h,from:`${y}-${h===1?'01-01':'07-01'}`,to:`${y}-${h===1?'06-30':'12-31'}`};}
 function periodKey(when,d){d=d||today();const y=d.getFullYear(),m=d.getMonth()+1;
   if(when==='매월')return `${y}-${m}`; if(when==='분기')return `${y}-Q${Math.ceil(m/3)}`;
-  if(when==='연말')return m===1?`${y-1}-Y`:`${y}-Y`; return `${y}-H${m<=6?1:2}`;}
+  if(when==='연1회')return `${y}-A`; if(when==='연말')return m===1?`${y-1}-Y`:`${y}-Y`; return `${y}-H${m<=6?1:2}`;}
 function lastRec(id){let r=null;for(const x of S.records)if(x.item===id&&(!r||x.at>r.at))r=x;return r;}
 function stateOf(it){const r=lastRec(it.id);if(!r)return null;return periodKey(it.when,parse(r.d))===periodKey(it.when)?r:null;}
 function dueNow(it){if(stateOf(it))return false;const m=today().getMonth()+1;
-  if(it.when==='매월'||it.when==='분기')return true; if(it.when==='반기')return [5,6,11,12].includes(m);
+  if(it.when==='매월'||it.when==='분기'||it.when==='연1회')return true; if(it.when==='반기')return [5,6,11,12].includes(m);
   if(it.when==='연말')return m===12||m===1; return false;}
-const PERIOD={매월:'이번 달',분기:'이번 분기',반기:'이번 반기',연말:'이번 연말',건별:'이번 반기',인사:'이번 반기'};
+const PERIOD={매월:'이번 달',분기:'이번 분기',반기:'이번 반기',연1회:'올해',연말:'이번 연말',건별:'이번 반기',인사:'이번 반기'};
 
 /* 개인정보 */
 const PII=[[/\d{6}\s*-?\s*[1-8]\d{6}/,'주민등록번호'],[/01[016789]\s*-?\s*\d{3,4}\s*-?\s*\d{4}/,'휴대전화 번호'],[/\d{2,6}-\d{2,6}-\d{2,7}/,'계좌번호'],[/[\w.-]+@[\w-]+\.\w+/,'이메일 주소'],[/[가-힣]{2,4}\s*(주무관|팀장|과장|계장|씨|님)/,'사람 이름']];
@@ -1120,9 +1120,9 @@ function bindUp(){const dz=$('#upDrop');if(!dz)return;
     download(`${y}년 ${m}월 업무추진비 사용내역_${S.dept||'부서'}.hwpx`,upchuHwpx(y,m,rs));toast('한글 파일을 내려받았습니다');};}
 
 /* 업무별 점검 */
-const ORDER=['매월','분기','반기','연말','건별','인사'];
+const ORDER=['매월','분기','반기','연1회','연말','건별','인사'];
 const CASE_LABEL={지출:'지출할 때',계약:'계약할 때',채용:'채용할 때',보조금:'보조금을 교부·정산할 때'};
-const ITEM_CASE={p01:'민원 업무를 처리할 때'};
+const ITEM_CASE={p01:'민원 업무를 처리할 때',s06:'휴직자·신규 임용자가 있을 때'};
 const PROC=[
  {id:'plan',t:'채용계획 수립·결재',when:'근무 시작 21일 전까지(권장)',law:'「논산시 기간제근로자 관리 규정」 제5조',form:'gigan',fn:'채용계획서(별지 제1호)'},
  {id:'ad',t:'채용 공고',when:'근무 시작 14일 전까지(권장)',law:'「논산시 기간제근로자 관리 규정」 제10조',note:'공고를 생략하면 생략 사유에 해당하는지 확인하고 문서로 남깁니다.'},
@@ -1512,7 +1512,7 @@ function dialog(h,own){$('#dlgBody').innerHTML=h+(own?'':'<button class="btn ful
 const NAV_HOME="홈",GUIDE=[["점검 시작하기를 누릅니다", "한 화면에 한 항목씩 나옵니다."], ["세 가지 중 하나를 누릅니다", "누르면 다음 항목으로 넘어갑니다."], ["기록 파일을 저장합니다", "부서 취합 담당자에게 줍니다."]];
 /* ===== 화면 (한 항목씩 점검) ===== */
 const ANS=[['적정','ok','규정대로 했습니다'],['부적정','bad','고칠 것이 있습니다'],['해당없음','na','해당 업무가 없었습니다']];
-const PLABEL={매월:'매월',분기:'분기마다',반기:'반기마다',연말:'연말·연초',인사:'인사이동 때'};
+const PLABEL={매월:'매월',분기:'분기마다',반기:'반기마다',연1회:'연 1회(아무 때나)',연말:'연말·연초',인사:'인사이동 때'};
 const sName=it=>CAL_SHORT[it.id]||it.t;
 const whenOf=it=>it.when==='건별'?(ITEM_CASE[it.id]||CASE_LABEL[it.role]||'업무가 있을 때'):PLABEL[it.when];
 const listOf=rid=>ORDER.flatMap(w=>ITEMS.filter(i=>i.role===rid&&i.when===w));
