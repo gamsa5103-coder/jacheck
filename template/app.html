@@ -542,7 +542,7 @@ h1{font-size:28px;margin:0 0 6px;line-height:1.35}
 .num{flex:none;border:1px solid var(--edge2);background:#fff;border-radius:7px;font-weight:700;font-size:15px;padding:4px 9px;font-variant-numeric:tabular-nums}.num:hover,.cp:hover{background:var(--main-soft)}
 .cp{border:1px solid var(--edge2);background:#fff;color:var(--ink);border-radius:6px;font-size:13.5px;font-weight:600;padding:1px 8px}
 .dk{position:sticky;bottom:0;z-index:5;display:flex;gap:14px;align-items:stretch;background:#fff;padding:14px 0 16px;margin-top:6px}.dk .drop{flex:1;padding:18px;background:var(--main-soft)}
-.fpub{max-width:560px;border:1px solid var(--edge);border-radius:var(--r);padding:0 22px;margin-top:10px}.fpub .upres{border:0;margin:0;padding:18px 0}
+#upchuBox{background:var(--main-soft);border:0;margin:14px 0 0;padding:18px;max-width:560px}#upchuBox .btn.full{width:100%}
 .sg{border-top:1px solid var(--line)}.sg:first-child{border-top:0}.sg summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;padding:12px 0}.sg summary::-webkit-details-marker{display:none}.sg summary b{flex:1;font-size:16px}.sg .st{font-size:14.5px;color:var(--ink2)}.sg .st.on{color:var(--main-ink);font-weight:700}.sg summary em{font-style:normal;font-size:14px;font-weight:600;color:var(--main-ink);text-decoration:underline;text-underline-offset:3px}.hk{padding:4px 18px}.sg .pr{margin:0;font-size:15px}
 .fa .sn{font-weight:700;color:var(--main-ink)}.fa .gl .gr{border:0;min-height:0;padding:4px 0}
 .x1 strong{color:var(--warn);margin-right:8px}.ql .ft{font-size:14px}
@@ -1095,28 +1095,18 @@ function drawRoles0(){
 function roleStat(rid){const its=ITEMS.filter(i=>i.role===rid);return {its,done:its.filter(stateOf).length,due:its.filter(dueNow).length,bad:its.filter(i=>stateOf(i)?.ans==='부적정').length};}
 /* 파일 올리기 화면 */
 const partTodo=p=>p.tbl&&p.tbl.chk?p.tbl.ids.filter(id=>id&&!((S.conChk||{})[id]||{})[p.tbl.chk]).length:p.todo.length+(p.issues.length<80?p.more||0:0);
-function upCardHTML(){const AF=S.autoFiles||{},loaded=Object.keys(UP);
-  const found=Object.entries(S.auto||{}).map(([id,a])=>{const it=ITEMS.find(i=>i.id===id);if(!it)return null;const iss=a.parts.reduce((x,p)=>x+p.issues.length,0),todo=a.parts.reduce((x,p)=>x+partTodo(p),0),v=a.parts.every(p=>p.verdict==='적정')?'적정':a.parts.every(p=>p.verdict==='해당없음')?'해당없음':'';
-    return {it,iss,todo,v};}).filter(Boolean);
-  let h=`<div class="card upc"><h3>파일 올려 점검</h3><p class="sub" style="margin:0 0 10px;font-size:14px">e호조·인사랑 엑셀을 올리면 해당 항목을 바로 확인합니다. 파일은 이 PC에서만 읽습니다.</p>
-   <label class="drop" id="upDrop"><b>엑셀 끌어다 놓기</b><span>또는 눌러서 고르기</span><input type="file" id="upIn" accept=".xls,.xlsx" multiple class="sr"></label>
-   <button class="linkbtn" id="kindsBtn">어떤 파일을 어디서 받나요? ›</button>`;
-  const kindsHTML=`<div class="kinds"><div class="callout">관외출장은 <b>여비 상세 파일과 정산 목록 2개를 함께</b> 올려야 출발·복귀 시각으로 식비까지 확인됩니다.</div><p class="note" style="margin:0 0 8px">줄을 누르면 그 파일로 확인하는 점검항목이 보입니다.</p>${Object.entries(KINDS).map(([k,v])=>`<details class="kf"><summary><b>${v.n}${k==="OUTDET"||k==="OUTSET"?'<em class="pair">2개 함께</em>':''}</b><span>${esc(v.src)}</span></summary><ul>${v.items.map(i=>`<li>${esc(ITEMS.find(x=>x.id===i).t)}</li>`).join('')}</ul></details>`).join('')}</div>`;upCardHTML.kinds=kindsHTML;
-  if(found.length){h+=`<div class="upres"><h4>점검 결과 ${Object.keys(AF).length?`<small>(${Object.entries(AF).map(([k,v])=>`${KINDS[k]?.n||k} ${v.n}건`).join(', ')})</small>`:''}</h4>${found.map(f=>`<button class="upr" data-go="${f.it.id}"><span class="t">${esc(f.it.t)}</span><span class="${f.iss?'bad':f.v?'ok':f.todo?'todo':'ok'}">${f.iss?`확인 필요 ${f.iss}건`:f.v?f.v+'으로 기록':f.todo?`확인할 것 ${f.todo}건`:'문제 못 찾음'}</span></button>`).join('')}</div>`;
-    if(!loaded.length)h+=`<p class="note">결과만 남아 있습니다. 원본 파일 내용은 저장하지 않아서 다시 보려면 파일을 다시 올려 주십시오.</p>`;}
-  if(S.roles.includes('지출')||UP.EXP){const rs=upchuRows(),ms=[...new Set(rs.map(r=>`${r.d.getFullYear()}-${r.d.getMonth()+1}`))];
-    h+=`<div class="upres" id="upchuBox"><h4>업무추진비 공개</h4>${!UP.EXP?'<p class="note" style="margin:0">지출집행현황 파일(e호조 › 지출집행현황(23310))을 위 칸에 올리면 달별 공개 자료(한글)를 만들 수 있습니다.</p>':rs.length?`<div><label class="fld" style="margin:0"><span>공개할 달</span><select id="upM">${ms.map(m=>{const [y,mm]=m.split('-');return `<option value="${m}">${y}년 ${mm}월 (${rs.filter(r=>r.d.getFullYear()==y&&r.d.getMonth()+1==mm).length}건)</option>`;}).join('')}</select></label><button class="btn full" id="upH" style="margin-top:8px">공개 자료 만들기 (한글)</button></div>
-      <p class="note">${UP.CARD?'카드 사용내역과 금액·날짜가 맞는 건은 장소를 가맹점명으로, 결제방법을 신용카드로 넣습니다.':'카드 사용내역도 올리면 장소에 가맹점명, 결제방법에 신용카드가 들어갑니다.'} 일시는 비워 두니 직접 적어 주십시오. 대상인원은 적요에 "○명"이 있을 때만 넣습니다.</p>`:'<p class="note">이 파일에는 업무추진비 지출이 없습니다.</p>'}
-      <a class="btn sub2 full" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="${UPCHU_URL}" target="_blank" rel="noopener">업무추진비 공개하러 가기 ↗</a></div>`;}
-  return h+'</div>';}
+let pubOpen=false;
+function pubHTML(){const rs=upchuRows(),ms=[...new Set(rs.map(r=>`${r.d.getFullYear()}-${r.d.getMonth()+1}`))];
+    return `<div class="upres" id="upchuBox"><h4>업무추진비 공개 자료 만들기</h4>${!UP.EXP?'<p class="note" style="margin:0 0 10px">지출집행현황 파일을 올리면 달별 공개 자료(한글)를 만듭니다. 파일 내용은 저장하지 않으므로, 도우미를 새로 열었으면 다시 올려 주십시오.</p><label class="btn">엑셀 올리기<input type="file" id="inUp" accept=".xls,.xlsx" multiple class="sr"></label>':rs.length?`<div><label class="fld" style="margin:0"><span>공개할 달</span><select id="upM">${ms.map(m=>{const [y,mm]=m.split('-');return `<option value="${m}">${y}년 ${mm}월 (${rs.filter(r=>r.d.getFullYear()==y&&r.d.getMonth()+1==mm).length}건)</option>`;}).join('')}</select></label><button class="btn full" id="upH" style="margin-top:8px">공개 자료 만들기 (한글)</button></div>
+      <p class="note">${UP.CARD?'카드 사용내역과 금액·날짜가 맞는 건은 장소를 가맹점명으로, 결제방법을 신용카드로 넣습니다.':'카드 사용내역도 올리면 장소에 가맹점명, 결제방법에 신용카드가 들어갑니다.'} 일시는 비워 두니 직접 적어 주십시오. 대상인원은 적요에 "○명"이 있을 때만 넣습니다.</p>`:'<p class="note">이 파일에는 업무추진비 지출이 없습니다.</p>'}</div>`;}
 function bindUp(){const dz=$('#upDrop');if(!dz)return;
-  $('#kindsBtn').onclick=()=>dialog(`<div class="cdlg"><button class="x cclose" aria-label="닫기" onclick="this.closest('dialog').close()">닫기</button><h2>올릴 수 있는 파일</h2>${upCardHTML.kinds}</div>`,true);const go=async fs=>{if(!fs.length)return;toast('파일을 읽고 있습니다');const m=await handleFiles(fs);render();dialog(`<h2>파일 점검</h2><ul style="padding-left:18px;margin:0">${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);};
+  const go=async fs=>{if(!fs.length)return;toast('파일을 읽고 있습니다');const m=await handleFiles(fs);render();dialog(`<h2>파일 점검</h2><ul style="padding-left:18px;margin:0">${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);};
   $('#upIn').onchange=e=>{go([...e.target.files]);e.target.value='';};
   ['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on');}));
   ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('on');}));
   dz.addEventListener('drop',e=>go([...e.dataTransfer.files]));
-  $$('[data-go]').forEach(b=>b.onclick=()=>{const it=ITEMS.find(i=>i.id===b.dataset.go);openRole=it.role;openItem=it.id;pending=null;render();setTimeout(()=>document.getElementById('it_'+it.id)?.scrollIntoView({block:'start'}),30);});
-  const H=$('#upH');if(H)H.onclick=()=>{const [y,m]=$('#upM').value.split('-').map(Number);const rs=upchuRows().filter(r=>r.d.getFullYear()===y&&r.d.getMonth()+1===m).sort((a,b)=>a.d-b.d);
+  $$('[data-go]').forEach(b=>b.onclick=()=>{const it=ITEMS.find(i=>i.id===b.dataset.go);openRole=it.role;openItem=it.id;pending=null;render();setTimeout(()=>document.getElementById('it_'+it.id)?.scrollIntoView({block:'start'}),30);});}
+function bindPub(){const H=$('#upH');if(H)H.onclick=()=>{const [y,m]=$('#upM').value.split('-').map(Number);const rs=upchuRows().filter(r=>r.d.getFullYear()===y&&r.d.getMonth()+1===m).sort((a,b)=>a.d-b.d);
     download(`${y}년 ${m}월 업무추진비 사용내역_${S.dept||'부서'}.hwpx`,upchuHwpx(y,m,rs));toast('한글 파일을 내려받았습니다');};}
 
 /* 업무별 점검 */
@@ -1224,7 +1214,7 @@ function bindItems(){
   $$('[data-form]').forEach(b=>b.onclick=()=>dlForm(b.dataset.form));
   $$('[data-calit]').forEach(b=>b.onclick=()=>{const it=ITEMS.find(i=>i.id===b.dataset.calit);calAddDlg(ymd(today()),CAL_SHORT[it.id]||it.t.slice(0,30),it.id);});
   {const pb=$('#procBtn');if(pb)pb.onclick=showProc;}
-  $$('[data-upchu]').forEach(b=>b.onclick=()=>{const box=$('#upchuBox');if(!box)return;box.scrollIntoView({behavior:'smooth',block:'center'});box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash');setTimeout(()=>box.classList.remove('flash'),1900);const t=$('#upM')||$('#upIn');});
+  bindPub();
   $$('[data-ref]').forEach(b=>b.onclick=()=>{const k=b.dataset.ref;closedRefs.has(k)?closedRefs.delete(k):closedRefs.add(k);redraw(k.split('|')[0]);});
   if(openItem){const it=ITEMS.find(i=>i.id===openItem);if(it?.calc)bindCalc(it.calc);}
 }
@@ -1529,10 +1519,10 @@ function tagsHTML(it){const r=stateOf(it),m=[`<span class="wh">${esc(whenOf(it))
   if(r&&pending!==it.id)m.push(`<span class="dn2">${md(r.d)} ${esc(r.ans)}${r.auto?'(파일)':''}으로 기록함</span>`);return `<div class="tags">${m.join('')}</div>`;}
 function toolsHTML(it){const b=[];
   (ITEM_FORMS[it.id]||[]).forEach(k=>b.push(`<button class="tl" data-form="${k}" type="button" title="${esc(FORMS[k].n+' — '+FORMS[k].note)}">서식 받기 (한글)</button>`));
-  if(it.id==='e12')b.push(`<button class="tl" type="button" data-upchu>공개 자료 만들기</button><a class="tl" href="${UPCHU_URL}" target="_blank" rel="noopener">공개하러 가기 ↗</a>`);
+  if(it.id==='e12')b.push(`<button class="tl" type="button" data-upchu aria-expanded="${pubOpen}">공개 자료 만들기</button><a class="tl" href="${UPCHU_URL}" target="_blank" rel="noopener">공개하러 가기 ↗</a>`);
   if(it.role==='채용')b.push('<button class="tl" id="procBtn" type="button">채용 절차 보기</button>');
   if(CAL_ITEMS.includes(it.id))b.push(`<button class="tl" data-calit="${it.id}" type="button">달력에 넣기</button>`);
-  return b.length?`<div class="tools">${b.join('')}</div>`:'';}
+  return (b.length?`<div class="tools">${b.join('')}</div>`:'')+(it.id==='e12'&&pubOpen?pubHTML():'');}
 
 /* 설명: 확인 방법만 펼치고 나머지는 접어 둔다 */
 /* 근거 조문을 조·항·호·목 단계에 맞춰 줄을 나누어 보여 준다. 개정 표시는 뺀다 */
@@ -1563,18 +1553,18 @@ function detHTML(it,r,pend){
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.sec)return;const k=d.dataset.sec;if(k.endsWith('|ref')){d.open?openSec.delete(k+'-off'):openSec.add(k+'-off');return;}d.open?openSec.add(k):openSec.delete(k);},true);
 
 /* 이동 */
-const NAVS=[['check',NAV_HOME],['file','파일로 점검'],['cal','달력'],['log','기록·제출']];
+const NAVS=[['check',NAV_HOME],['cal','달력'],['log','기록·제출']];
 function drawNav(){const n=calDueN();$('#nav').innerHTML=S.roles.length?NAVS.map(([t,l])=>`<button class="nv" data-t="${t}" ${tab===t?'aria-current="page"':''}>${l}${t==='cal'&&n?`<i title="기한이 지났거나 7일 안에 있는 일정">${n}</i>`:''}</button>`).join(''):'';
   $('#setBtn').hidden=!S.roles.length;$('#deptBtn').hidden=!S.roles.length;$('#homeBtn').disabled=!S.roles.length;
   $$('#nav .nv').forEach(b=>b.onclick=()=>go(b.dataset.t));}
 $('#setBtn').onclick=()=>go('set');
-function render(){document.body.dataset.view=S.roles.length?tab:'set';
+function render(){if(tab==='file'&&!intro){tab='check';openRole=null;}document.body.dataset.view=S.roles.length?tab:'set';
   $('#deptName').textContent=S.dept||'부서 선택';drawNav();drawBanner();
   if(!S.roles.length||tab==='set')return drawStart();
   if(tab==='file')return drawFile();if(tab==='log')return drawLog();if(tab==='cal')return drawCal();
   if(openRole)return drawRole(openRole);drawHome();}
 function openIt(id){const it=ITEMS.find(i=>i.id===id);if(!it)return;openRole=it.role;openItem=it.id;pending=null;tab='check';render();scrollTo(0,0);}
-document.addEventListener('click',e=>{const u=e.target.closest('[data-upchu]');if(u){e.stopPropagation();e.preventDefault();go('file');setTimeout(()=>$('#upchuBox')?.scrollIntoView({block:'center'}),40);return;}
+document.addEventListener('click',e=>{const u=e.target.closest('[data-upchu]');if(u){e.stopPropagation();e.preventDefault();pubOpen=!pubOpen;redraw('');if(pubOpen)$('#upchuBox')?.scrollIntoView({block:'nearest'});return;}
   const o=e.target.closest('[data-open]');if(o){openIt(o.dataset.open);return;}
   const h=e.target.closest('[data-hire]');if(h){go('check','채용');if(typeof SPECIAL!=='undefined'){openItem='__hire';render();}return;}
   if(e.target.closest('[data-goto-con]')&&!$('#conCard')){openItem='__con';pending=null;render();scrollTo(0,0);return;}
@@ -1589,7 +1579,7 @@ function drawStart(){drawRoles0();const first=!S.roles.length;const m=$('#main')
   else m.querySelector('#rOk').textContent='이대로 바꾸기';}
 const guideHTML=()=>S.records.length?'':`<section class="guide" aria-label="쓰는 순서"><h2>쓰는 순서</h2><ol>${GUIDE.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol></section>`;
 
-/* 파일로 점검 */
+/* 엑셀 파일 올리기 */
 
 /* 기록·제출 */
 function drawLog(){const H=halfOf(),all=S.records.filter(r=>r.d>=H.from&&r.d<=H.to),rs=all.filter(known).sort((a,b)=>b.at-a.at),gone=all.length-rs.length;
@@ -1619,7 +1609,7 @@ document.addEventListener('change',async e=>{if(e.target.id!=='inUp')return;cons
 function fileAsk(it){if(CONSIDE.includes(it.id)&&(S.conList||[]).length||fileCnt(it)||stateOf(it)||pending===it.id)return '';const ks=Object.keys(KINDS).filter(k=>KINDS[k].items.includes(it.id));if(!ks.length)return '';
   const both=ks.includes('OUTDET');return `<div class="fa"><div class="fa1"><p><b>${both?'관외출장 여비 상세와 정산 목록':ks.map(k=>esc(KINDS[k].n)).join(', ')}</b> 파일을 ${both?'함께 ':''}올리면 먼저 확인해 드립니다.</p><label class="btn">엑셀 올리기<input type="file" id="inUp" accept=".xls,.xlsx" multiple class="sr"></label></div>
    <details data-sec="${it.id}|get" ${openSec.has(it.id+'|get')?'open':''}><summary>파일 받는 방법</summary>${ks.map(k=>{const s=sysOf(k);let r='';for(const [h,xs] of s.g)for(const x of xs)if(x[0]===k)r=`<p class="sn">${s.n}</p><ul class="gl">${getRow(x,OPT.includes(k)?'':h)}</ul>`;return r;}).join('')}</details></div>`;}
-function upBox(){return `<label class="drop" id="upDrop"><b>받은 파일을 여기에 놓으십시오</b><span>눌러서 고르기, 여러 개 가능</span><input type="file" id="upIn" accept=".xls,.xlsx" multiple class="sr"></label><button id="kindsBtn" hidden></button>`;}
+function upBox(){return `<label class="drop" id="upDrop"><b>받은 파일을 여기에 놓으십시오</b><span>눌러서 고르기, 여러 개 가능</span><input type="file" id="upIn" accept=".xls,.xlsx" multiple class="sr"></label>`;}
 const fileLeft=rid=>listOf(rid).filter(i=>!stateOf(i)&&(f=>f&&(f.iss||f.todo))(fileCnt(i))).length;
 /* 시스템별 한 번에 받기: [파일, 앞 메뉴, 화면, 누를 단추, 따로 맞출 것, 복사할 말, 번호] */
 const SYS=[{id:'insa',n:'차세대인사랑',g:[
@@ -1635,12 +1625,12 @@ function getRow(x,k){const [id,pre,scr,btn,ex,cp,no]=x,f=(S.autoFiles||{})[id],p
 function sysList(){const mine=myKinds();return SYS.map(s=>({...s,g:s.g.map(([h,xs])=>[h,xs.filter(x=>mine.includes(x[0]))]).filter(g=>g[1].length)})).filter(s=>s.g.length).map(s=>{const ks=s.g.flatMap(([,xs])=>xs.map(x=>x[0])).filter(k=>!OPT.includes(k));return {...s,ks,up:ks.filter(k=>(S.autoFiles||{})[k]).length};});}
 const sysBody=s=>s.g.map(([h,xs])=>`<div class="gp">${h?`<h3>${h}</h3>`:''}<ul class="gl">${xs.map(x=>getRow(x,'')).join('')}</ul></div>`).join('').replace('<div class="gp"><h3>해당 직원','<div class="gp op"><h3>해당 직원');
 function kindRows(){return sysList().map(s=>`<details class="sg" data-sec="home|${s.id}" ${openSec.has('home|'+s.id)?'open':''}><summary><b>${s.n}</b><span class="st${s.up?' on':''}">${s.ks.length}개 중 ${s.up}개 올림</span><em>받는 방법</em></summary><p class="pr">기간 <b>${perText()}</b></p>${sysBody(s)}</details>`).join('');}
-function drawFile(){const L=sysList(),n=fileItems().size,ks=myKinds(),up=ks.filter(k=>(S.autoFiles||{})[k]).length,m=$('#main'),b=document.createElement('div');b.innerHTML=upCardHTML();const pub=intro?'':b.querySelector('#upchuBox')?.outerHTML||'';
-  if(!L.length){m.innerHTML=`<h1>파일로 점검</h1><p class="sub">맡은 업무 중에는 파일로 확인하는 항목이 없습니다.</p>`;return;}
-  m.innerHTML=`<h1>${intro?'먼저 엑셀 파일을 올리십시오':'파일로 점검'}</h1><p class="sub">${n}개 항목을 파일로 먼저 확인합니다. 조회 기간은 <b>${perText()}</b>로 맞추십시오.</p>
+function drawFile(){const L=sysList(),n=fileItems().size,ks=myKinds(),up=ks.filter(k=>(S.autoFiles||{})[k]).length,m=$('#main');
+  if(!L.length){m.innerHTML=`<h1>엑셀 파일 올리기</h1><p class="sub">맡은 업무 중에는 파일로 확인하는 항목이 없습니다.</p>`;return;}
+  m.innerHTML=`<h1>먼저 엑셀 파일을 올리십시오</h1><p class="sub">${n}개 항목을 파일로 먼저 확인합니다. 조회 기간은 <b>${perText()}</b>로 맞추십시오.</p>
   <div class="sy${L.length<2?' one':''}">${L.map(s=>`<section class="hc"><h2>${s.n}<span>${s.up?`${s.ks.length}개 중 ${s.up}개 올림`:`${s.ks.length}개`}</span></h2>${sysBody(s)}</section>`).join('')}</div>
-  <div class="dk"><label class="drop" id="upDrop"><b>받은 파일을 모두 여기에 놓으십시오</b><span>눌러서 고르기, 여러 개 한꺼번에 가능</span><input type="file" id="upIn" accept=".xls,.xlsx" multiple class="sr"></label><button id="kindsBtn" hidden></button>
-   ${intro||up?`<button class="btn lg${up?'':' line'}" id="inGo">${up?'항목 점검 시작하기':'파일 없이 시작하기'}</button>`:''}</div>${pub?`<section class="fpub">${pub}</section>`:''}`;
+  <div class="dk"><label class="drop" id="upDrop"><b>받은 파일을 모두 여기에 놓으십시오</b><span>눌러서 고르기, 여러 개 한꺼번에 가능</span><input type="file" id="upIn" accept=".xls,.xlsx" multiple class="sr"></label>
+   ${`<button class="btn lg${up?'':' line'}" id="inGo">${up?'항목 점검 시작하기':'파일 없이 시작하기'}</button>`}</div>`;
   bindUp();const g=$('#inGo');if(g)g.onclick=()=>{intro=false;go('check',up?resumeRole():undefined);};}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(!c)return;const x=c.dataset.copy,ok=()=>toast(`"${x}" 복사했습니다`),old=()=>{const a=document.createElement('textarea');a.value=x;document.body.append(a);a.select();document.execCommand('copy');a.remove();ok();};navigator.clipboard?navigator.clipboard.writeText(x).then(ok,old):old();});
 /* 화면 아무 곳에 놓아도 올라간다 */
