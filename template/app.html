@@ -1668,7 +1668,7 @@ function drawRole(rid){S.lastRole=rid;const L=listOf(rid),d=L.filter(stateOf).le
   if(sp){m.innerHTML=top+(openItem==='__hire'?hireHTML():conCardHTML());bindItems();if(openItem==='__hire')bindHire();}
   else{const it=L.find(i=>i.id===openItem),r=stateOf(it),pend=pending===it.id,i=L.indexOf(it);
     m.innerHTML=top+`<article class="q1" id="it_${it.id}">${tagsHTML(it)}<h1 class="qh"><span>${i+1}.</span><span>${esc(it.t)}</span></h1>${fileAsk(it)}${ansHTML(it)}${detHTML(it,r,pend)}${toolsHTML(it)}</article>
-    <div class="qnav"><button class="btn line" id="qP" ${i?'':'disabled style="visibility:hidden"'}>이전</button><button class="btn line" id="qN">${i<L.length-1?(r?'다음':'나중에 하고 다음으로'):'마치기'}</button></div>`;
+    <div class="qnav"><button class="btn line" id="qP" ${i?'':'disabled style="visibility:hidden"'}>이전</button><button class="btn line" id="qN">${i<L.length-1?'다음':'마치기'}</button></div>`;
     {const a=m.querySelector('.det>.sec:has(.autop)');if(a){const q=m.querySelector('.q1'),s=document.createElement('aside');s.className='rs1';s.setAttribute('aria-label','파일 점검 결과');const d=document.createElement('div');d.className='ql1';d.append(...q.childNodes);s.append(a);q.append(d,s);q.classList.add('wide');s.scrollTop=sideKey===it.id?sideY:0;sideKey=it.id;s.onscroll=()=>{sideY=s.scrollTop;};}}
     $('#qP').onclick=()=>openIt(L[i-1].id);$('#qN').onclick=()=>{if(i<L.length-1)openIt(L[i+1].id);else{openItem=null;pending=null;const u=undone(rid);u.length?drawDone(rid):render();scrollTo(0,0);}};
     bindItems();}
