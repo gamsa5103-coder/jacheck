@@ -741,25 +741,28 @@ function detect(wb){
 function acctRows(wb){let H=null,meta={};const out=[];
   for(const n of wb.SheetNames){const a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true});
     for(const r of a){const t=r.map(nk);
-      if(t.includes('거래일시')&&t.includes('거래구분')&&t.includes('잔액')){H={d:t.indexOf('거래일시'),who:t.indexOf('입출금자명'),k:t.indexOf('거래구분'),amt:t.indexOf('거래금액'),bal:t.indexOf('잔액')};continue;}
+      if(t.includes('거래일시')&&t.includes('거래구분')&&t.includes('잔액')){H={d:t.indexOf('거래일시'),who:t.indexOf('입출금자명'),k:t.indexOf('거래구분'),amt:t.indexOf('거래금액'),bal:t.indexOf('잔액'),ac:t.indexOf('계좌번호')};continue;}
       const gi=t.indexOf('거래일자:');if(gi>=0){const v=t.slice(gi+1).filter(x=>/^\d{8}$/.test(x));if(v.length>=2){meta.from=v[0];meta.to=v[1];}}
-      if(H&&/^\d{8}\s*\d{6}$/.test(String(r[H.d]).trim()))out.push({ts:String(r[H.d]).replace(/\s+/g,''),who:String(r[H.who]||'').trim(),k:String(r[H.k]).trim(),amt:num(r[H.amt]),bal:num(r[H.bal])});}}
+      if(H&&/^\d{8}\s*\d{6}$/.test(String(r[H.d]).trim()))out.push({ts:String(r[H.d]).replace(/\s+/g,''),who:String(r[H.who]||'').trim(),k:String(r[H.k]).trim(),amt:num(r[H.amt]),bal:num(r[H.bal]),ac:H.ac<0?'':String(r[H.ac]).trim()});}}
   if(!H||!out.length)return null;
-  // 같은 시각 거래는 잔액이 이어지도록 순서를 맞춤
-  out.sort((a,b)=>a.ts<b.ts?-1:a.ts>b.ts?1:0);const res=[];let i=0;
+  return {rows:acctOrder(out),meta};}
+/* 계좌마다 따로, 같은 시각 거래는 잔액이 이어지도록 순서를 맞춤 */
+function acctOrder(all){const by={};for(const x of all)(by[x.ac]=by[x.ac]||[]).push(x);return Object.values(by).flatMap(acctOrder1);}
+function acctOrder1(out){
+  out=out.slice().sort((a,b)=>a.ts<b.ts?-1:a.ts>b.ts?1:0);const res=[];let i=0;
   while(i<out.length){let j=i;while(j<out.length&&out[j].ts===out[i].ts)j++;const g=out.slice(i,j);
     let prev=res.length?res[res.length-1].bal:null;
     if(prev===null){const first=g.find(x=>!g.some(y=>y!==x&&(y.k==='입금'?y.bal-y.amt:y.bal+y.amt)===x.bal));if(first){res.push(first);g.splice(g.indexOf(first),1);prev=first.bal;}}
     while(g.length){let ix=g.findIndex(x=>(x.k==='입금'?prev+x.amt:prev-x.amt)===x.bal);if(ix<0)ix=0;const x=g.splice(ix,1)[0];res.push(x);prev=x.bal;}
     i=j;}
   res.forEach(x=>x.d=new Date(+x.ts.slice(0,4),+x.ts.slice(4,6)-1,+x.ts.slice(6,8),+x.ts.slice(8,10),+x.ts.slice(10,12)));
-  return {rows:res,meta};}
+  return res;}
 function cardRows(wb){const out=[],RIGHT={'공급가':6,'부가세':6,'합계액':6,'사용자':4};
   for(const n of wb.SheetNames){const ws=wb.Sheets[n];const cell=(r,c)=>{const x=ws[XLSX.utils.encode_cell({r,c})];return x?x.v:'';};
     for(const k in ws){if(k[0]==='!'||ws[k].v!=='거래일자')continue;const p=XLSX.utils.decode_cell(k),o={};
       for(let r=p.r-4;r<=p.r+17;r++)for(let c=p.c;c<=p.c+22;c++){const v=cell(r,c);if(typeof v!=='string')continue;const L=v.trim();
         if(['카드종류','카드번호','전표번호','구매자명','거래일자','승인번호','상점명','가맹점 번호','사업자등록번호','업종','공급가','부가세','합계액','사용자'].includes(L)&&!(L in o))o[L]=RIGHT[L]?cell(r,c+RIGHT[L]):cell(r+1,c);}
-      out.push({d:xlDate(o['거래일자']),amt:num(o['합계액']),shop:String(o['상점명']||'').trim(),biz:String(o['사업자등록번호']||'').trim(),kind:String(o['업종']||'').trim(),user:!!String(o['사용자']||'').trim(),card:String(o['카드번호']||'').slice(-4)});}}
+      out.push({d:xlDate(o['거래일자']),amt:num(o['합계액']),shop:String(o['상점명']||'').trim(),biz:String(o['사업자등록번호']||'').trim(),kind:String(o['업종']||'').trim(),user:!!String(o['사용자']||'').trim(),card:String(o['카드번호']||'').slice(-4),no:String(o['승인번호']||'')+'|'+String(o['전표번호']||'')});}}
   return out.filter(x=>x.d);}
 
 /* 점검 */
@@ -854,13 +857,13 @@ const CHECK={
   if(!o.e09.todo.length&&!e09s)o.e09.note='수당·강사료 지급 건이 없습니다.';
   o.e10.verdict=jan?(o.e10.todo.length?null:'적정'):null;if(!jan)o.e10.note='1월 지출이 없어 확인하지 않았습니다.';
   o.e07.verdict=o.e07.issues.length?null:null;for(const k in o)o[k].n=rows.length;return o;},
- ACCT(rows,meta){const o={a01:F(),a08:F()};const outs=rows.filter(x=>x.k==='출금');
+ ACCT(rows,metas){const o={a01:F(),a08:F()};const outs=rows.filter(x=>x.k==='출금');
   for(let i=0;i<outs.length;i++){const x=outs[i];if(x.bal!==0)continue;const nx=outs.slice(i+1).find(y=>(y.d-x.d)/864e5<=20);
     if(nx)o.a01.issues.push(`${md2(x.d)} 카드대금 ${won(x.amt)}원 출금 후 잔액이 0원이 됐고, ${md2(nx.d)}에 ${won(nx.amt)}원이 다시 출금됐습니다. 입금액이 청구액보다 적어 미결제분과 연체료가 나중에 출금된 것인지 확인하십시오.`);
 }
   if(!o.a01.issues.length)o.a01.verdict='적정';
-  const f=meta&&meta.from,t=meta&&meta.to;let checked=false;
-  if(f&&t){for(let y=+f.slice(0,4);y<=+t.slice(0,4);y++){const key=`${y}0120`;if(key<f||key>t)continue;checked=true;
+  let checked=false;const seenY=new Set();
+  for(const {from:f,to:t} of metas||[])if(f&&t){for(let y=+f.slice(0,4);y<=+t.slice(0,4);y++){const key=`${y}0120`;if(key<f||key>t||seenY.has(y))continue;checked=true;seenY.add(y);
       const before=rows.filter(x=>x.ts.slice(0,8)<=key);const last=before[before.length-1];const bal=last?last.bal:null;
       if(bal===null)o.a08.note=`${y}. 1. 20. 이전 거래가 없어 잔액을 확인하지 못했습니다.`;
       else if(bal!==0)o.a08.issues.push(`${y}. 1. 20. 기준 잔액이 ${won(bal)}원입니다. 출납정리기한까지 전년도 잔액을 세입조치하거나 반납했는지 확인하십시오.`);
@@ -932,23 +935,45 @@ function runChecks(){const res={};
   if(UP.LEAVE)add('LEAVE',CHECK.LEAVE(UP.LEAVE.rows),KINDS.LEAVE.n);
   if(UP.SICK)add('SICK',CHECK.SICK(UP.SICK.rows),KINDS.SICK.n);
   if(UP.ATT)add('ATT',CHECK.ATT(UP.ATT.rows),KINDS.ATT.n);
-  if(UP.ACCT)add('ACCT',CHECK.ACCT(UP.ACCT.rows,UP.ACCT.meta),KINDS.ACCT.n);
+  if(UP.ACCT){const acs=[...new Set(UP.ACCT.rows.map(x=>x.ac))];for(const ac of acs)add('ACCT',CHECK.ACCT(UP.ACCT.rows.filter(x=>x.ac===ac),UP.ACCT.files.filter(f=>f.rows.some(x=>x.ac===ac)).map(f=>f.meta||{})),KINDS.ACCT.n+(acs.length>1?` (계좌 끝 ${ac.replace(/\D/g,'').slice(-4)||'번호 없음'})`:''));}
   return res;}
-function span(rows,kind){const ds=[];for(const r of rows){const d=(kind==='CARD'||kind==='ACCT')?r.d:xlDate(r['출장시작일']??r['결의일자']??r['계약일자']??r['특가시작']??r['병가시작']);if(d)ds.push(d);}
+/* 같은 종류 파일 여러 개 합치기: 카드마다·계좌마다·달마다 받은 파일을 모두 점검한다. 겹치는 줄은 한 번만 센다 */
+const rowDate=(r,kind)=>(kind==='CARD'||kind==='ACCT')?r.d:xlDate(r['출장시작일']??r['결의일자']??r['계약일자']??r['특가시작']??r['병가시작']??r['근무일자']);
+const ROWID={IN:r=>[nk(r['출장자'])+nk(r['식별번호']),r['출장시작일'],r['출장종료일'],r['출장지']],OUTSET:r=>[nk(r['출장자'])+nk(r['식별번호']),r['출장시작일'],r['출장종료일'],r['출장목적']],
+  LEAVE:r=>[nk(r['성명'])+nk(r['고유식별번호']),r['특가구분'],r['특가시작']],SICK:r=>[nk(r['성명'])+nk(r['고유식별번호']),r['병가구분'],r['병가시작']],ATT:r=>[nk(r['성명'])+nk(r['고유식별번호']),r['근무일자']],
+  CON:r=>[nk(r['계약번호'])],CARD:x=>['c',ymd(x.d),x.amt,x.shop,x.biz,x.card,x.no],ACCT:x=>['a',x.ac,x.ts,x.k,x.amt,x.bal]};
+const rowId=(r,kind)=>{const k=ROWID[kind]&&ROWID[kind](r);if(k&&k[0])return JSON.stringify(k);const {['No.']:_,['']:__,...o}=r;return JSON.stringify(o);};
+const rowOwner=(r,kind)=>kind==='CARD'?String(r.card||''):kind==='ACCT'?r.ac:['출장자','식별번호','출장자명','성명','고유식별번호','부서명','계약부서','경비구분','통계목명'].map(k=>nk(r[k])).join('|');
+function numbered(rows,kind){const c={};return rows.map(r=>{const k=rowId(r,kind);c[k]=(c[k]||0)+1;return k+'#'+c[k];});}
+/* 새로 받은 파일이 앞 파일을 모두 담고 있으면(같은 사람·카드, 더 넓은 기간) 앞 파일은 버린다 */
+function covers(a,b,kind){const R=f=>{const t=f.rows.map(r=>rowDate(r,kind)).filter(Boolean).map(Number);return [Math.min(...t),Math.max(...t)];},[a0,a1]=R(a),[b0,b1]=R(b);if(!(a0<=b0&&a1>=b1))return false;
+  const own=new Set(a.rows.map(r=>rowOwner(r,kind)));if(!b.rows.every(r=>own.has(rowOwner(r,kind))))return false;
+  const ids=new Set(numbered(a.rows,kind));return numbered(b.rows,kind).filter(k=>ids.has(k)).length*2>=b.rows.length;}
+function addFile(kind,f){const u=UP[kind]=UP[kind]||{files:[]};u.files=u.files.filter(x=>!covers(f,x,kind)).concat(f);
+  const first=x=>Math.min(...x.rows.map(r=>rowDate(r,kind)).filter(Boolean).map(Number)),M=new Map();
+  for(const x of u.files)numbered(x.rows,kind).forEach((k,i)=>M.set(k,x.rows[i]));
+  const keep=new Set(M.values());u.rows=u.files.slice().sort((p,q)=>first(p)-first(q)||0).flatMap(x=>x.rows.filter(r=>keep.has(r)));if(kind==='ACCT')u.rows=acctOrder(u.rows);}
+function span(rows,kind){const ds=[];for(const r of rows){const d=rowDate(r,kind);if(d)ds.push(d);}
   if(!ds.length)return '';ds.sort((a,b)=>a-b);return `${kdate(ds[0])} ~ ${kdate(ds[ds.length-1])}`;}
-async function handleFiles(files){const msgs=[];
+const PER={CARD:'카드가 여러 장이면',ACCT:'계좌가 여러 개이면',ATT:'달마다 받았으면'};
+async function handleFiles(files){const msgs=[],hit=new Set(),was=k=>!UP[k]&&(S.autoFiles||{})[k],redo=new Set();
   for(const f of files){try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});const d=detect(wb);
       if(!d){msgs.push(`${f.name}: 어떤 파일인지 알 수 없습니다.`);continue;}
       if(d.kind==='GONG'){msgs.push(`${f.name}: 공가 목록입니다. 첨부파일 정보가 없어 점검하지 않습니다.`);continue;}
       if(d.kind==='OUTPAY'){msgs.push(`${f.name}: 관외출장 지급 목록입니다. 일비·식비 점검에는 "상세엑셀받기" 파일이 필요합니다.`);continue;}
-      UP[d.kind]={rows:d.rows,name:f.name,meta:d.meta};
-      if(d.kind==='CON')S.conList=d.rows.map(r=>({no:String(r['계약번호']||''),name:String(r['계약명']||'').trim(),kind:String(r['계약종류']||''),method:String(r['계약방법']||''),amt:num(r['계약금액']),cd:dkey(xlDate(r['계약일자'])),st:dkey(xlDate(r['착공일자'])),due:dkey(xlDate(r['준공예정일자'])),done:dkey(xlDate(r['준공일자']))})).filter(x=>x.no);msgs.push(`${KINDS[d.kind].n} ${d.rows.length}건 읽었습니다.`);}
+      if(was(d.kind))redo.add(d.kind);addFile(d.kind,{rows:d.rows,name:f.name,meta:d.meta});hit.add(d.kind);
+      if(d.kind==='CON')S.conList=UP.CON.rows.map(r=>({no:String(r['계약번호']||''),name:String(r['계약명']||'').trim(),kind:String(r['계약종류']||''),method:String(r['계약방법']||''),amt:num(r['계약금액']),cd:dkey(xlDate(r['계약일자'])),st:dkey(xlDate(r['착공일자'])),due:dkey(xlDate(r['준공예정일자'])),done:dkey(xlDate(r['준공일자']))})).filter(x=>x.no);msgs.push(`${KINDS[d.kind].n} ${d.rows.length}건 읽었습니다.`);}
     catch(e){msgs.push(`${f.name}: 읽지 못했습니다.`);}}
+  for(const k of hit){if(UP[k].files.length>1)msgs.push(`${KINDS[k].n} 파일 ${UP[k].files.length}개를 합쳐 ${UP[k].rows.length}건을 점검했습니다.`);
+    if(redo.has(k)&&PER[k])msgs.push(`전에 올린 ${KINDS[k].n} 결과는 이번 파일의 결과로 바뀌었습니다. ${PER[k]} 모두 함께 올려 주십시오.`);}
   const res=runChecks();S.auto=S.auto||{};const now=ymd(today());
-  for(const id in res){S.auto[id]={at:now,parts:res[id].map(x=>({kind:x.kind,label:x.label,n:x.n,issues:x.issues.slice(0,80),todo:x.todo.slice(0,80),more:x.tbl?0:Math.max(0,x.issues.length-80)+Math.max(0,x.todo.length-80),note:x.note,verdict:x.verdict,tbl:x.tbl||null,conLink:!!x.conLink}))};
+  for(const id in res){S.auto[id]={at:now,parts:res[id].map(x=>({kind:x.kind,label:x.label,n:x.n,issues:x.issues.slice(0,500),todo:x.todo.slice(0,500),more:x.tbl?0:Math.max(0,x.issues.length-500)+Math.max(0,x.todo.length-500),note:x.note,verdict:x.verdict,tbl:x.tbl||null,conLink:!!x.conLink}))};
     const parts=S.auto[id].parts,ok=parts.every(p=>p.verdict==='적정'),na=parts.every(p=>p.verdict==='해당없음');
-    const it=ITEMS.find(i=>i.id===id);if(it&&(ok||na)&&!stateOf(it))S.records.push({id:uid(),at:Date.now(),d:now,item:id,role:it.role,ans:ok?'적정':'해당없음',sample:'파일 점검: '+parts.map(p=>`${p.label} ${p.n}건`).join(', '),fix:'',auto:true});}
-  for(const k in UP)S.autoFiles=Object.assign(S.autoFiles||{},{[k]:{n:UP[k].rows.length,at:now,span:span(UP[k].rows,k)}});
+    const it=ITEMS.find(i=>i.id===id);
+    /* 파일을 더 올려 결과가 달라지면 앞서 파일로 남긴 기록은 지우고 다시 남긴다 */
+    {const p0=it&&stateOf(it);if(p0&&p0.auto&&!p0.imp&&/^파일 점검/.test(p0.sample||''))S.records=S.records.filter(r=>r.id!==p0.id);}
+    if(it&&(ok||na)&&!stateOf(it))S.records.push({id:uid(),at:Date.now(),d:now,item:id,role:it.role,ans:ok?'적정':'해당없음',sample:'파일 점검: '+[...new Set(parts.map(p=>p.kind))].map(k=>`${KINDS[k].n} ${parts.filter(p=>p.kind===k).reduce((a,p)=>a+p.n,0)}건`).join(', '),fix:'',auto:true});}
+  for(const k in UP)S.autoFiles=Object.assign(S.autoFiles||{},{[k]:{n:UP[k].rows.length,files:UP[k].files.length,at:now,span:span(UP[k].rows,k)}});
   persist();return msgs;}
 
 /* 업무추진비 공개 자료 (한글) */
@@ -1619,13 +1644,13 @@ const fileLeft=rid=>listOf(rid).filter(i=>!stateOf(i)&&(f=>f&&(f.iss||f.todo))(f
 const SYS=[{id:'insa',n:'차세대인사랑',g:[
   ['출장관리',[['IN','근무지내출장관리','근무지내출장여비지급관리','엑셀받기'],['OUTDET','근무지외출장관리','근무지외출장여비지급관리','상세엑셀받기','사유에 붙여 넣기:','부서 관외출장 여비 자체점검'],['OUTSET','근무지외출장관리','근무지외출장여비정산관리','엑셀받기 › 최신 형식(xlsx)']]],
   ['휴가관리',[['LEAVE','연가외휴가관리','특별휴가관리','엑셀받기']]],
-  ['해당 직원이 있을 때만',[['SICK','휴가관리','병가관리','엑셀받기','병가를 쓴 직원이 있을 때, 이것만 1월 1일부터'],['ATT','근무상황관리 › 근무형태관리','출퇴근시간조회','엑셀받기','유연근무자가 있을 때, 유연근무 "유" 체크']]]]},
- {id:'eho',n:'차세대지방재정(e호조+)',g:[['',[['EXP','','지출집행현황','파일저장','경비구분 일상경비','','23310'],['CARD','','사용내역조회','출력 › 엑셀저장(xlsx)','민감정보 가리기 "예"','','24101'],['CON','','계약맞춤형조회','파일저장','계약담당자 선택 해제','','30602'],['ACCT','','거래내역조회','출력 › 엑셀저장(xlsx)',halfOf().h===1?`카드결제계좌번호 입력, 이것만 ${halfOf().y-1}년 12월 1일부터`:'카드결제계좌번호 입력','','55316']]]]}];
+  ['해당 직원이 있을 때만',[['SICK','휴가관리','병가관리','엑셀받기','병가를 쓴 직원이 있을 때, 이것만 1월 1일부터'],['ATT','근무상황관리 › 근무형태관리','출퇴근시간조회','엑셀받기','유연근무자가 있을 때, 유연근무 "유" 체크, 한 달씩 받아 모두 올리기']]]]},
+ {id:'eho',n:'차세대지방재정(e호조+)',g:[['',[['EXP','','지출집행현황','파일저장','경비구분 일상경비','','23310'],['CARD','','사용내역조회','출력 › 엑셀저장(xlsx)','민감정보 가리기 "예", 카드마다 받아 모두 올리기','','24101'],['CON','','계약맞춤형조회','파일저장','계약담당자 선택 해제','','30602'],['ACCT','','거래내역조회','출력 › 엑셀저장(xlsx)',halfOf().h===1?`카드결제계좌번호 입력, 이것만 ${halfOf().y-1}년 12월 1일부터`:'카드결제계좌번호 입력','','55316']]]]}];
 const OPT=['SICK','ATT'],mustN=()=>{const m=myKinds().filter(k=>!OPT.includes(k));return [m.length,m.filter(k=>(S.autoFiles||{})[k]).length];};
 const sysOf=k=>SYS.find(s=>s.g.some(([,xs])=>xs.some(x=>x[0]===k)));
 function perText(){const H=halfOf();return `${H.y}. ${H.h===1?1:7}. 1. ~ 오늘`;}
 function getRow(x,k){const [id,pre,scr,btn,ex,cp,no]=x,f=(S.autoFiles||{})[id],p=[k,pre].filter(Boolean).join(' › ');
-  return `<li class="gr${f?' on':''}">${no?`<button class="num" type="button" data-copy="${no}" title="누르면 복사">${no}</button>`:''}<div class="gm">${p?`<span class="mn">${esc(p)} › </span>`:''}<b>${esc(scr)}</b>${ex?`<small>${esc(ex)}${cp?` <button class="cp" type="button" data-copy="${esc(cp)}" title="누르면 복사">${esc(cp)}</button>`:''}</small>`:''}</div><span class="gb">${f?'✓ 올림':esc(btn)}</span></li>`;}
+  return `<li class="gr${f?' on':''}">${no?`<button class="num" type="button" data-copy="${no}" title="누르면 복사">${no}</button>`:''}<div class="gm">${p?`<span class="mn">${esc(p)} › </span>`:''}<b>${esc(scr)}</b>${ex?`<small>${esc(ex)}${cp?` <button class="cp" type="button" data-copy="${esc(cp)}" title="누르면 복사">${esc(cp)}</button>`:''}</small>`:''}</div><span class="gb">${f?`✓ ${f.files>1?f.files+'개 ':''}올림`:esc(btn)}</span></li>`;}
 function sysList(){const mine=myKinds();return SYS.map(s=>({...s,g:s.g.map(([h,xs])=>[h,xs.filter(x=>mine.includes(x[0]))]).filter(g=>g[1].length)})).filter(s=>s.g.length).map(s=>{const ks=s.g.flatMap(([,xs])=>xs.map(x=>x[0])).filter(k=>!OPT.includes(k));return {...s,ks,up:ks.filter(k=>(S.autoFiles||{})[k]).length};});}
 const sysBody=s=>s.g.map(([h,xs])=>`<div class="gp">${h?`<h3>${h}</h3>`:''}<ul class="gl">${xs.map(x=>getRow(x,'')).join('')}</ul></div>`).join('').replace('<div class="gp"><h3>해당 직원','<div class="gp op"><h3>해당 직원');
 function kindRows(){return sysList().map(s=>`<details class="sg" data-sec="home|${s.id}" ${openSec.has('home|'+s.id)?'open':''}><summary><b>${s.n}</b><span class="st${s.up?' on':''}">${s.ks.length}개 중 ${s.up}개 올림</span><em>받는 방법</em></summary><p class="pr">기간 <b>${perText()}</b></p>${sysBody(s)}</details>`).join('');}
