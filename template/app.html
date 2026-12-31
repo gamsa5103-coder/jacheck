@@ -574,7 +574,7 @@ h1{font-size:28px;margin:0 0 6px;line-height:1.35}
   <div class="mid">
     <div id="banner"></div>
     <main id="main"></main>
-    <p class="foot">참고용 도우미입니다. 최종 판단은 근거 규정으로 확인하십시오. 문의: 기획감사실 감사팀 746-5103<br>입력한 내용은 이 PC 안에만 저장되고 인터넷으로 나가지 않습니다. · <span id="ver"></span></p>
+    <p class="foot">참고용 도우미입니다. 최종 판단은 근거 규정으로 확인하십시오. 문의: 감사담당관 감사팀 746-5103<br>입력한 내용은 이 PC 안에만 저장되고 인터넷으로 나가지 않습니다. · <span id="ver"></span></p>
   </div>
   <aside class="right" id="right"></aside>
 </div>
@@ -1007,6 +1007,10 @@ $('#ver').textContent='버전 '+VERSION;
 /* 저장 */
 function blank(){return {dept:'',roles:[],records:[],hires:[],opens:0,calcs:0,lastSaved:null,firstUse:ymd(today()),lastUse:null};}
 let S=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.records){s.records.forEach(r=>r.ans=normAns(r.ans));return Object.assign(blank(),s);}}catch(e){}return blank();})();
+/* 2026.12.30. 조직개편 전에 저장한 부서 이름을 새 이름으로 바꾼다. 둘로 나뉜 기획감사실은 비워서 다시 고르게 한다 */
+const DEPT_OLD={'예산실':'예산담당관','미래전략실':'미래전략과','홍보협력실':'홍보담당관','안전총괄과':'재난안전과','디지털정보과':'디지털인공지능과','도시재생과':'도시주택과','인구청년교육과':'인구청년정책과','기획감사실':''};
+const newDept=d=>d in DEPT_OLD?DEPT_OLD[d]:d;
+S.dept=newDept(S.dept);
 function migE12(){const a=(S.auto||{}).e12;if(!a)return;for(const p of a.parts){if(p.tbl)continue;const rs=(p.todo||[]).map(t=>t.match(/(\d{4})년 (\d)분기 업무추진비 집행 (\d+)건/)).filter(Boolean);if(!rs.length)continue;
   const row=m=>{const y=+m[1],n=+m[2],m0=(n-1)*3,m1=m0+2,last=new Date(y,m1+1,0).getDate(),dl=new Date(y,m1+2,0);return [`${y}년 ${n}분기`,`${m0+1}. 1. ~ ${m1+1}. ${last}.`,m[3]+'건','',`${dl.getFullYear()!==y?dl.getFullYear()+'. ':''}${dl.getMonth()+1}. ${dl.getDate()}.`];};
   p.tbl={title:'분기별 업무추진비 집행',head:['분기','기간','집행 건수','집행액','공개 기한'],num:[3],rows:rs.map(row),ids:rs.map(m=>`e12-${m[1]}-${m[2]}-`),chk:'pub',chkLabel:'공개',note:'분기가 끝난 뒤 1개월 안에 시 홈페이지에 공개해야 합니다. 공개했으면 체크하십시오. (집행액은 파일을 다시 올리면 나옵니다.)'};}}
@@ -1310,7 +1314,7 @@ $('#fileLoad').onchange=async e=>{let addN=0,ok=0,bad=0;
   for(const f of e.target.files){try{const o=JSON.parse(await f.text());if(o.kind!=='jcd-records'&&o.kind!=='jcd-result')throw 0;
     const have=new Set(S.records.map(r=>r.id));for(const r of o.records||[])if(!have.has(r.id)){r.ans=normAns(r.ans);r.imp=1;S.records.push(r);addN++;}
     const hv=new Set(S.hires.map(h=>h.id));for(const h of o.hires||[])if(h.id&&!hv.has(h.id))S.hires.push(h);
-    if(!S.dept&&o.dept)S.dept=o.dept;S.cal=S.cal||[];for(const c of o.cal||[])if(!S.cal.some(x=>x.id===c.id))S.cal.push(c);S.calRep=S.calRep||[];for(const c of o.calRep||[])if(!S.calRep.some(x=>x.id===c.id))S.calRep.push(c);S.calRepDone=Object.assign(S.calRepDone||{},o.calRepDone||{});S.calAutoDone=Object.assign(S.calAutoDone||{},o.calAutoDone||{});for(const r of o.roles||[])if(!S.roles.includes(r))S.roles.push(r);ok++;}catch(_){bad++;}}
+    if(!S.dept&&o.dept)S.dept=newDept(o.dept);S.cal=S.cal||[];for(const c of o.cal||[])if(!S.cal.some(x=>x.id===c.id))S.cal.push(c);S.calRep=S.calRep||[];for(const c of o.calRep||[])if(!S.calRep.some(x=>x.id===c.id))S.calRep.push(c);S.calRepDone=Object.assign(S.calRepDone||{},o.calRepDone||{});S.calAutoDone=Object.assign(S.calAutoDone||{},o.calAutoDone||{});for(const r of o.roles||[])if(!S.roles.includes(r))S.roles.push(r);ok++;}catch(_){bad++;}}
   e.target.value='';persist();render();dialog(`<h2>불러왔습니다</h2><p>파일 ${ok}개에서 새 기록 ${addN}건을 합쳤습니다.${bad?` 도우미 기록 파일이 아닌 ${bad}개는 건너뛰었습니다.`:''}</p>`);};
 function exportDlg(){const H=halfOf();
   dialog(`<h2>반기 결과 내려받기</h2><p class="sub" style="margin:0 0 6px;font-size:15px">부서 담당자들의 기록 파일을 모두 불러온 뒤 내려받으십시오. 엑셀 파일 하나로 받아집니다. 부서장 확인 후 공문에 붙여 보내 주십시오.</p>
@@ -1587,7 +1591,7 @@ function drawLog(){const H=halfOf(),all=S.records.filter(r=>r.d>=H.from&&r.d<=H.
   $('#main').innerHTML=`<h1>기록·제출</h1><p class="sub">${H.y}년 ${H.h===1?'상반기':'하반기'} 점검 결과입니다.</p>
   <section class="card"><h2 class="ct">${T-D?`${T}개 중 ${T-D}개가 남았습니다`:`${T}개를 모두 확인했습니다`}</h2><div class="rl">${st.map(([r,s])=>`<button class="rrow" data-tab="check" data-role="${r}"><b>${esc(roleName(r))}</b><span>${s.its.length-s.done?`${s.its.length-s.done}개 남음`:'모두 확인'}${s.bad?`, 부적정 ${s.bad}개`:''}</span></button>`).join('')}</div>${B?`<p class="note">부적정으로 기록한 항목은 조치 내용이 결과 엑셀에 함께 들어갑니다.</p>`:''}</section>
   <div class="two"><section class="card"><h2 class="ct">담당자가 할 일</h2><p>점검이 끝나면 기록 파일을 저장해서 우리 부서 취합 담당자에게 주십시오.</p><button class="btn full" id="bSave">내 기록 파일 저장</button><p class="note">${S.lastSaved?`마지막 저장 ${S.lastSaved}`:'아직 저장한 적이 없습니다.'} 기록은 이 PC 브라우저에만 있으니 한 달에 한 번은 저장해 두십시오.</p></section>
-  <section class="card"><h2 class="ct">부서 취합 담당자가 할 일</h2><p>담당자들의 기록 파일을 불러온 뒤 결과 엑셀을 받아 공문에 붙여 기획감사실로 보내십시오.</p><div class="acts"><button class="btn sub2 full" id="bLoad">1. 기록 파일 불러오기</button><button class="btn full" id="bExp">2. 결과 엑셀 받기</button></div></section></div>
+  <section class="card"><h2 class="ct">부서 취합 담당자가 할 일</h2><p>담당자들의 기록 파일을 불러온 뒤 결과 엑셀을 받아 공문에 붙여 감사담당관으로 보내십시오.</p><div class="acts"><button class="btn sub2 full" id="bLoad">1. 기록 파일 불러오기</button><button class="btn full" id="bExp">2. 결과 엑셀 받기</button></div></section></div>
   <details class="card recs" data-sec="log|rec" ${openSec.has('log|rec')?'open':''}><summary><h2 class="ct">점검 기록 ${rs.length}건 보기</h2></summary>${gone?`<p class="note">지금은 없어진 항목의 기록 ${gone}건은 집계와 결과 엑셀에서 뺐습니다.</p>`:''}
    ${rs.map(r=>{const c=r.ans==='적정'?'ok':r.ans==='부적정'?'bad':'na';return `<div class="rec"><span class="d">${md(r.d)}</span><span class="c"><b>${esc(itemName(r.item))}${r.hire?' ('+esc(r.hire)+')':''}</b><span><span class="tag ${c}">${esc(r.ans)}</span>${r.sample?' '+esc(r.sample):''}${r.fix?' 조치: '+esc(r.fix):''}</span></span><button class="x" data-del="${r.id}">지우기</button></div>`;}).join('')||'<p class="note">이번 반기 기록이 없습니다.</p>'}
    </details><div class="rst"><p>새로 시작하려면 이 PC에 저장된 점검 기록을 모두 지웁니다. 지우기 전에 기록 파일을 저장할 수 있습니다.</p><button class="btn gray" id="bReset" type="button">기록 초기화</button></div>`;
